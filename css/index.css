@@ -664,6 +664,7 @@ input {
     padding: 1.5rem;
     z-index: 1000; 
     display: flex;
+    visibility: visible;
     overflow-y: auto; 
     background: rgba(255, 255, 255, 0.8); 
 }
@@ -744,7 +745,7 @@ input {
 
 
 .c-dialog-container[aria-hidden='true'] {
-   display: none;
+   visibility: hidden;
 }
 
 
@@ -788,12 +789,20 @@ input {
     display: flex;
 }
 
+.flex-col {
+    flex-direction: column;
+}
+
 .items-center {
     align-items: center;
 }
 
 .space-x-2 > * + * {
     margin-left: 1rem;
+}
+
+.space-y-2 > * + * {
+    margin-top: 1rem;
 }
 
 .font-italic {
@@ -825,6 +834,10 @@ input {
 
 .text-2xl {
     font-size: 2rem;
+}
+
+.text-4xl {
+    font-size: 4rem;
 }
 
 .ml-auto {
@@ -914,4 +927,14 @@ input {
 
 .c-legal .c-picture h3 {
     text-align: center;
+}
+
+
+/* Game Board */
+[data-section="game"].c-container {
+    max-width: 1600px;
+}
+
+.c-game-board {
+    max-width: 100%;
 }
