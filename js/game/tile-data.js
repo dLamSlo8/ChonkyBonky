@@ -5,6 +5,7 @@ import { PLAYER_NAMES } from "./util.js";
 export const tileEffectMap = {
     "King of the Hill - Cotton Hill": {
         description: "Break the shins of all other players.",
+        effectImageURL: "/img/game/tiles/effects/broken-shin.png",
         effectText: "For the next 2 turns, all other players have their roll range cut to 1-2.",
         animationSpeed: {
             cardAlreadyDiscovered: {

@@ -11,7 +11,7 @@ game.playerOrder = ['Andy', 'David', 'Derek'];
 startGameButton.addEventListener('click', async () => {
     startGameButton.setAttribute('data-hidden', '');
 
-    await uiEngine.renderInitialRoll();
+    // await uiEngine.renderInitialRoll();
     for (const playerName of game.playerOrder) {
         await game.movePlayerToTile(playerName, 1);
     }
