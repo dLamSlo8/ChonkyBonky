@@ -109,11 +109,6 @@ export const tileEffectMap = {
         trigger: async function(player, uiEngine, game) {
             await player.addPlayerState([{
                 rollMultiplier: 0.5,
-                rollAdd: 3,
-                tile: this
-            }, {
-                rollMultiplier: 0.5,
-                rollAdd: 3,
                 tile: this
             }]);
         },
