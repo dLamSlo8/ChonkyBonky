@@ -20,6 +20,10 @@ startGameButton.addEventListener('click', async () => {
     await uiEngine.renderPlayerRoll(true);
 }, { once: true });
 
+document.querySelector('.js-reveal-tiles').addEventListener('click', async () => {
+    await Promise.all(game.tiles.map((tile) => uiEngine.renderTileOnBoard(tile)));
+});
+
 // document.querySelector('.js-length-test').addEventListener('change', (e) => {
 //     game.testMovePlayerToPathLength(parseInt(e.target.value));
 // })
