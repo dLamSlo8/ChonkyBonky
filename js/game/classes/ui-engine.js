@@ -216,8 +216,6 @@ export default class UIEngine {
                     else if (playerState.rollRange.exact) {
                         const randomNum = Math.random();
                         
-                        if (randomNum < 0.01) return 67;
-
                         return playerState.rollRange.exact[Math.floor(randomNum * playerState.rollRange.exact.length)];
                     }
 
@@ -234,7 +232,7 @@ export default class UIEngine {
                         return [...retArr, 67];
                     }
 
-                    return playerState.rollRange.exact ? [...playerState.rollRange.exact, 67] : [];
+                    return playerState.rollRange.exact ? [...playerState.rollRange.exact] : [];
                 })()
             }),
             rollResultModifiers: {
