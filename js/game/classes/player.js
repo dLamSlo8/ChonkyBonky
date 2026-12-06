@@ -42,81 +42,8 @@ export default class Player {
         const stateWrapperEle = this.htmlEle.querySelector('.js-player__state-wrapper');
         const numSkip = playerState.filter(({ isSkip }) => isSkip).length;
         const numJail = playerState.filter(({ isJail }) => isJail).length;
-        const buffText = Object.keys(playerState[0] ?? {}).reduce((acc, val, idx) => {
-            let valAppend = '';
-
-            switch (val) {
-                case 'rollAdd':
-                    const rollAdd = playerState[0].rollAdd;
-
-                    if (rollAdd > 0) {
-                        valAppend = `+${rollAdd}`;
-                    }
-                    
-                    break;
-                case 'rollMultiplier':
-                    const rollMultiplier = playerState[0].rollMultiplier;
-
-                    if (rollMultiplier > 1) {
-                        valAppend = `x${rollMultiplier};`
-                    }
-
-                    break;
-                case 'rollRange': 
-                    const rollRange = playerState[0].rollRange;
-                    // If max roll value is greater than default max (7, defined in util), or if exact[] range includes anything greater than default max, then it's positive, otherwise negative.
-                    // If max roll value is equal to default max, check to see if min value is greater than default min.
-                    const maxRollValue = rollRange.minValue && rollRange.numValues ? (rollRange.minValue + rollRange.numValues - 1) : Math.max(...rollRange.exact);
-                    const minRollValue = rollRange.minValue ?? Math.min(...rollRange.exact);
-
-                    if (maxRollValue > DEFAULT_MAX_ROLL || (maxRollValue === DEFAULT_MAX_ROLL && minRollValue > DEFAULT_MIN_ROLL)) {
-                        valAppend = rollRange.exact ? `Range: ${rollRange.exact.reduce((acc, val, idx) => `${acc}${idx !== 0 ? ', ' : ''}${val}`, '')}` : `Range: ${minRollValue} to ${maxRollValue}`;
-                    }
-
-                    break;
-                default:
-                    break;
-            }
-            
-            return `${acc}${idx !== 0 && valAppend && acc ? ', ' : ''}${valAppend}`;
-        }, '');
-
-        const debuffText = Object.keys(playerState[0] ?? {}).reduce((acc, val, idx) => {
-            let valAppend = '';
-
-            switch (val) {
-                case 'rollAdd':
-                    const rollAdd = playerState[0].rollAdd;
-
-                    if (rollAdd < 0) {
-                        valAppend = `-${rollAdd}`;
-                    }
-                    
-                    break;
-                case 'rollMultiplier':
-                    const rollMultiplier = playerState[0].rollMultiplier;
-
-                    if (rollMultiplier < 1) {
-                        valAppend = `x${rollMultiplier}`;
-                    }
-
-                    break;
-                case 'rollRange': 
-                    const rollRange = playerState[0].rollRange;
-                    const maxRollValue = rollRange.minValue && rollRange.numValues ? (rollRange.minValue + rollRange.numValues - 1) : Math.max(...rollRange.exact);
-                    const minRollValue = rollRange.minValue ?? Math.min(...rollRange.exact);
-
-                    if (maxRollValue < DEFAULT_MAX_ROLL || (maxRollValue === DEFAULT_MAX_ROLL && minRollValue < DEFAULT_MIN_ROLL)) {
-                        valAppend = rollRange.exact ? `Range: ${rollRange.exact.reduce((acc, val, idx) => `${acc}${idx !== 0 ? ', ' : ''}${val}`, '')}` : `Range: ${minRollValue} to ${maxRollValue}`;
-                    }
-
-                    break;
-                default:
-                    break;
-            }
-
-            return `${acc}${idx !== 0 && valAppend && acc ? ', ' : ''}${valAppend}`;
-        }, '');
+        const buffText = this.getBuffText(playerState[0]);
+        const debuffText = this.getDebuffText(playerState[0]);
 
         let tileCountMap = {};
 
@@ -164,12 +91,20 @@ export default class Player {
     }
 
     get buffText() {
-        return Object.keys(this.playerState[0] ?? {}).reduce((acc, val, idx) => {
+        return this.getBuffText(this._playerState[0]);
+    }
+
+    get debuffText() {
+        return this.getDebuffText(this._playerState[0]);
+    }
+
+    getBuffText(playerStateObj) {
+        const withoutRollRange = Object.keys(playerStateObj ?? {}).reduce((acc, val, idx) => {
             let valAppend = '';
 
             switch (val) {
                 case 'rollAdd':
-                    const rollAdd = this.playerState[0].rollAdd;
+                    const rollAdd = playerStateObj.rollAdd;
 
                     if (rollAdd > 0) {
                         valAppend = `+${rollAdd}`;
@@ -177,22 +112,10 @@ export default class Player {
                     
                     break;
                 case 'rollMultiplier':
-                    const rollMultiplier = this.playerState[0].rollMultiplier;
+                    const rollMultiplier = playerStateObj.rollMultiplier;
 
                     if (rollMultiplier > 1) {
                         valAppend = `x${rollMultiplier};`
-                    }
-
-                    break;
-                case 'rollRange': 
-                    const rollRange = this.playerState[0].rollRange;
-                    // If max roll value is greater than default max (7, defined in util), or if exact[] range includes anything greater than default max, then it's positive, otherwise negative.
-                    // If max roll value is equal to default max, check to see if min value is greater than default min.
-                    const maxRollValue = rollRange.minValue && rollRange.numValues ? (rollRange.minValue + rollRange.numValues - 1) : Math.max(...rollRange.exact);
-                    const minRollValue = rollRange.minValue ?? Math.min(...rollRange.exact);
-
-                    if (maxRollValue > DEFAULT_MAX_ROLL || (maxRollValue === DEFAULT_MAX_ROLL && minRollValue > DEFAULT_MIN_ROLL)) {
-                        valAppend = rollRange.exact ? `Range: ${rollRange.exact.reduce((acc, val, idx) => `${acc}${idx !== 0 ? ', ' : ''}${val}`, '')}` : `Range: ${minRollValue} to ${maxRollValue}`;
                     }
 
                     break;
@@ -202,15 +125,31 @@ export default class Player {
             
             return `${acc}${idx !== 0 && valAppend && acc ? ', ' : ''}${valAppend}`;
         }, '');
+
+        let rollRangeText = '';
+
+        if (playerStateObj?.rollRange) {
+            const rollRange = playerStateObj.rollRange;
+            // If max roll value is greater than default max (7, defined in util), or if exact[] range includes anything greater than default max, then it's positive, otherwise negative.
+            // If max roll value is equal to default max, check to see if min value is greater than default min.
+            const maxRollValue = rollRange.minValue && rollRange.numValues ? (rollRange.minValue + rollRange.numValues - 1) : Math.max(...rollRange.exact);
+            const minRollValue = rollRange.minValue ?? Math.min(...rollRange.exact);
+
+            if (maxRollValue > DEFAULT_MAX_ROLL || (maxRollValue === DEFAULT_MAX_ROLL && minRollValue > DEFAULT_MIN_ROLL)) {
+                rollRangeText = rollRange.exact ? `Range: ${rollRange.exact.reduce((acc, val, idx) => `${acc}${idx !== 0 ? ', ' : ''}${val}`, '')}` : `Range: ${minRollValue} to ${maxRollValue}`;
+            }
+        }
+
+        return `${withoutRollRange}${withoutRollRange ? ', ' : ''}${rollRangeText}`;
     }
 
-    get debuffText() {
-        return Object.keys(this.playerState[0] ?? {}).reduce((acc, val, idx) => {
+    getDebuffText(playerStateObj) {
+        const withoutRollRange = Object.keys(playerStateObj ?? {}).reduce((acc, val, idx) => {
             let valAppend = '';
 
             switch (val) {
                 case 'rollAdd':
-                    const rollAdd = this.playerState[0].rollAdd;
+                    const rollAdd = playerStateObj.rollAdd;
 
                     if (rollAdd < 0) {
                         valAppend = `-${rollAdd}`;
@@ -218,20 +157,10 @@ export default class Player {
                     
                     break;
                 case 'rollMultiplier':
-                    const rollMultiplier = this.playerState[0].rollMultiplier;
+                    const rollMultiplier = playerStateObj.rollMultiplier;
 
                     if (rollMultiplier < 1) {
                         valAppend = `x${rollMultiplier}`;
-                    }
-
-                    break;
-                case 'rollRange': 
-                    const rollRange = this.playerState[0].rollRange;
-                    const maxRollValue = rollRange.minValue && rollRange.numValues ? (rollRange.minValue + rollRange.numValues - 1) : Math.max(...rollRange.exact);
-                    const minRollValue = rollRange.minValue ?? Math.min(...rollRange.exact);
-
-                    if (maxRollValue < DEFAULT_MAX_ROLL || (maxRollValue === DEFAULT_MAX_ROLL && minRollValue < DEFAULT_MIN_ROLL)) {
-                        valAppend = rollRange.exact ? `Range: ${rollRange.exact.reduce((acc, val, idx) => `${acc}${idx !== 0 ? ', ' : ''}${val}`, '')}` : `Range: ${minRollValue} to ${maxRollValue}`;
                     }
 
                     break;
@@ -241,6 +170,20 @@ export default class Player {
             
             return `${acc}${idx !== 0 && valAppend && acc ? ', ' : ''}${valAppend}`;
         }, '');
+
+        let rollRangeText = '';
+
+        if (playerStateObj?.rollRange) {
+            const rollRange = playerStateObj.rollRange;
+            const maxRollValue = rollRange.minValue && rollRange.numValues ? (rollRange.minValue + rollRange.numValues - 1) : Math.max(...rollRange.exact);
+            const minRollValue = rollRange.minValue ?? Math.min(...rollRange.exact);
+
+            if (maxRollValue < DEFAULT_MAX_ROLL || (maxRollValue === DEFAULT_MAX_ROLL && minRollValue < DEFAULT_MIN_ROLL)) {
+                rollRangeText = rollRange.exact ? `Range: ${rollRange.exact.reduce((acc, val, idx) => `${acc}${idx !== 0 ? ', ' : ''}${val}`, '')}` : `Range: ${minRollValue} to ${maxRollValue}`;
+            }
+        }
+
+        return `${withoutRollRange}${withoutRollRange ? ', ' : ''}${rollRangeText}`;
     }
 
     /**

@@ -150,12 +150,12 @@ export const tileEffectMap = {
             if (rollResult % 2 === 0) { // Even
                 await game.movePlayerNumTiles(playerSelect.name, -1);
 
-                playerSelect.addPlayerState([{
+                await playerSelect.addPlayerState([{
                     isSkip: true
                 }]);
             }
             else {
-                player.addPlayerState([{
+                await player.addPlayerState([{
                     isSkip: true
                 }]);
             }
@@ -179,7 +179,7 @@ export const tileEffectMap = {
 
             await game.movePlayersNumTiles(playerNumTilesMap);
 
-            player.addPlayerState([{
+            await player.addPlayerState([{
                 rollAdd: 3,
                 tile: this
             }]);

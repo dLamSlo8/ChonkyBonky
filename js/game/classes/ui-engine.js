@@ -245,15 +245,6 @@ export default class UIEngine {
             }
         });
 
-        console.log(`Roll result: ${rollResult}`);
-
-        rollResult *= (playerState?.rollMultiplier ?? 1);
-        rollResult = Math.floor(rollResult);
-        rollResult += (playerState?.rollAdd ?? 0);
-
-        console.log(`Roll result (post multi ${playerState?.rollMultiplier ?? 1} and add ${(playerState?.rollAdd ?? 0)}): ${rollResult}`);
-
-        
         await this.game.movePlayerNumTiles(playerName, rollResult);
         await this.hidePlayerRoll();
 
@@ -273,7 +264,9 @@ export default class UIEngine {
             await this.renderCardAlreadyDiscovered(newTile);
         }
 
-        await this.game.tiles[newTileNum - 1].trigger?.(player, this, this.game);
+        if (rollResult) {
+            await this.game.tiles[newTileNum - 1].trigger?.(player, this, this.game);
+        }
 
         await this.renderPlayerRoll();
     }
@@ -409,7 +402,7 @@ export default class UIEngine {
             const cardEle = this.gameRootEle.querySelector('[data-section="card-display"] > .js-card');
 
             if (cardEle) {
-                cardEle.parentNode.style.setProperty('--translate-x', '-280px');
+                cardEle.parentNode.style.setProperty('--translate-x', '-380px');
             }
 
             setTimeout(() => {
@@ -465,16 +458,21 @@ export default class UIEngine {
             const cardEle = this.gameRootEle.querySelector('[data-section="card-display"] > .js-card');
 
             if (cardEle) {
-                cardEle.parentNode.style.setProperty('--translate-x', '-280px');
+                cardEle.parentNode.style.setProperty('--translate-x', '-380px');
             }
 
             let rollResult = rollFn ? rollFn() : Game.rollDie();
+            let finalRollResult = rollResult;
+
+            finalRollResult *= (rollResultModifiers?.multiplier ?? 1);
+            finalRollResult = Math.floor(finalRollResult);
+            finalRollResult += (rollResultModifiers?.add ?? 0);
 
             rollButtonEle.addEventListener('click', async () => {
                 document.querySelector('.js-roll-TEST-wrapper').setAttribute('data-hidden', '');
                 await UIEngine.renderRollDie(rollButtonEle, rollResult, rollValues, rollResultModifiers);
                 await sleep(1000);
-                resolve(rollResult);
+                resolve(finalRollResult);
             }, { once: true });
 
             // TEST - remove
@@ -534,7 +532,7 @@ export default class UIEngine {
             const cardEle = this.gameRootEle.querySelector('[data-section="card-display"] > .js-card');
 
             if (cardEle) {
-                cardEle.parentNode.style.setProperty('--translate-x', '-280px');
+                cardEle.parentNode.style.setProperty('--translate-x', '-380px');
             }
 
             // const rollResult = rollFn ? rollFn() : Game.rollDie();
