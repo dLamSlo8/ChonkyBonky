@@ -1,0 +1,16 @@
+.c-jail {
+    position: absolute;
+    width: 135px;
+    top: 450px;
+    left: 680px;
+    background: var(--cream);
+    border-radius: 0.5rem;
+    padding: 0.5rem 1rem 1rem 1rem;
+    text-align: center;
+    
+    & p {
+        color: black;
+        font-size: 1.5rem;
+        font-weight: bold;
+    }
+}

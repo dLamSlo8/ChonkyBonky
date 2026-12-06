@@ -1,0 +1,229 @@
+import { textPlayerRollHeader, textPlayerTriggerRollHeader } from "./html-blocks.js";
+import Quiz from './classes/quiz.js';
+import { PLAYER_NAMES } from "./util.js";
+
+export const tileEffectMap = {
+    "King of the Hill - Cotton Hill": {
+        description: "Break the shins of all other players.",
+        effectText: "For the next 2 turns, all other players have their roll range cut to 1-2.",
+        animationSpeed: {
+            cardAlreadyDiscovered: {
+                disappearMS: 8000,
+                resolveMS: 4000
+            }
+        },
+        fullImageData: {
+            aspectRatio: '850/1212'
+        },
+        trigger: async function(player, uiEngine, game) {
+            const otherPlayers = PLAYER_NAMES.filter((name) => name !== player.name).map((name) => game.players[name]);
+
+            await Promise.all(otherPlayers.map((player) => player.addPlayerState([{
+                rollRange: {
+                    exact: [1, 2]
+                },
+                tile: this
+            }, {
+                rollRange: {
+                    exact: [1, 2]
+                },
+                tile: this
+            }])));
+        }
+    },
+    "Umamusume (Trivia)": {
+        description: "Haru Urara wants to play. Answer her questions or go to jail.",
+        effectText: "Answer an Umamusume trivia question. If you fail, go to jail. If you pass, move forward 3 tiles.",
+        animationSpeed: {
+            cardAlreadyDiscovered: {
+                disappearMS: 8000,
+                resolveMS: 4000
+            }
+        },
+        trigger: async function(player, uiEngine) {
+            const quiz = Quiz.init({
+                topic: 'Umamusume',
+                numQuestions: 1,
+                player,
+                uiEngine,
+                scoreTriggers: {
+                    0: {
+                        effectText: 'Go to jail.',
+                        trigger: async (player, uiEngine, game) => {
+                            await game.sendPlayerToJail(player.name);
+                        }
+                    },
+                    1: {
+                        effectText: 'Move forward 3 tiles.',
+                        trigger: async (player, uiEngine, game) => {
+                            await game.movePlayerNumTiles(player.name, 3);
+                        }
+                    }
+                }
+            });
+
+            await quiz.run();
+        }
+    },
+    "Aero Pegasus Beyblade": {
+        description: "Aero Pegasus lets it rip, blowing you in any direction based on your luck.",
+        effectText: "Moves you either +3 tiles or -3 tiles based on another dice roll.",
+        triggeredRollEffectText: 'If 0, move -3 tiles, if 1, move +3 tiles.',
+        animationSpeed: {
+            cardAlreadyDiscovered: {
+                disappearMS: 7000,
+                resolveMS: 3250
+            }
+        },
+        trigger: async function(player, uiEngine) {
+            const rollResult = await uiEngine.renderRoll({
+                title: textPlayerRollHeader(player.name),
+                subtitle: textPlayerTriggerRollHeader(this),
+                description: this.triggeredRollEffectText,
+                rollFn: () => {
+                    return Math.round(Math.random());
+                },
+                rollValues: [0, 1]
+            });
+
+            if (rollResult) { // +3
+                await uiEngine.game.movePlayerNumTiles(player.name, 3);
+            }
+            else { // -3
+                await uiEngine.game.movePlayerNumTiles(player.name, -3);
+            }
+
+            await uiEngine.hidePlayerRoll();
+        },
+        // maxOccurrences: 3
+    },
+    "Big Mac": {
+        description: "After eating a Big Mac, you feel sluggish.",
+        effectText: "Your next turn’s roll is cut in half (round down if odd.)",
+        animationSpeed: {
+            cardAlreadyDiscovered: {
+                disappearMS: 5000,
+                resolveMS: 1500
+            }
+        },
+        trigger: async function(player, uiEngine, game) {
+            await player.addPlayerState([{
+                rollMultiplier: 0.5,
+                rollAdd: 3,
+                tile: this
+            }, {
+                rollMultiplier: 0.5,
+                rollAdd: 3,
+                tile: this
+            }]);
+        },
+    },
+    "Andrew Tate": {
+        description: "Gigachad.",
+        effectText: "Go to jail.",
+        animationSpeed: {
+            cardAlreadyDiscovered: {
+                disappearMS: 3500,
+                resolveMS: 2000
+            }
+        },
+        fullImageData: {
+            aspectRatio: '850/1205'
+        },
+        trigger: async function(player, _, game) {
+            await game.sendPlayerToJail(player.name);
+        }
+    },
+    "Frieren": {
+        description: "ZOLTRAAK",
+        effectText: "Choose a player and roll a die. If an even number, that player moves back 1 tile and skips their next turn. If odd, the current player skips their turn.",
+        trigger: async function(player, uiEngine, game) {
+            const playerSelect = await uiEngine.renderPlayerSelect({
+                playerName: player.name,
+                title: textPlayerRollHeader(player.name),
+                subtitle: `Player select: Frieren`,
+                description: 'Choose a player to negatively affect.'
+            });
+
+            const rollResult = await uiEngine.renderRoll({
+                title: textPlayerRollHeader(player.name),
+                subtitle: 'Trigger roll: Frieren',
+                description: `If even, ${playerSelect.name} will move back 1 tile and skip their next turn. If odd, ${player.name} will skip their next turn.`
+            });
+
+            if (rollResult % 2 === 0) { // Even
+                await game.movePlayerNumTiles(playerSelect.name, -1);
+
+                playerSelect.addPlayerState([{
+                    isSkip: true
+                }]);
+            }
+            else {
+                player.addPlayerState([{
+                    isSkip: true
+                }]);
+            }
+
+            await uiEngine.hidePlayerRoll();
+        }
+    },
+    "Heroes of the Storm - Lili": {
+        description: "Lili heals all players in the game with her magical teacups, and gives a speed boost to the player that activated her.",
+        effectText: "Every player moves forward 1 tile. The player that activated Lili gets 3 additional tiles added to their next roll.",
+        fullImageData: {
+            aspectRatio: '850/1203',
+            padding: '2rem'
+        },
+        trigger: async function(player, _, game) {
+            const playerNumTilesMap = {};
+
+            for (const playerName of game.playerOrder) {
+                playerNumTilesMap[playerName] = 1;
+            }
+
+            await game.movePlayersNumTiles(playerNumTilesMap);
+
+            player.addPlayerState([{
+                rollAdd: 3,
+                tile: this
+            }]);
+        }
+    },
+    "D.A.D.": {
+        description: "Through the power of friendship, you gather all your opponents together.",
+        effectText: "Pulls all players to your tile.",
+        animationSpeed: {
+            cardAlreadyDiscovered: {
+                disappearMS: 6000,
+                resolveMS: 3000
+            }
+        },
+        fullImageData: {
+            padding: '2rem 2rem 5.5rem 2rem'
+        },
+        trigger: async function(player, uiEngine, game) {
+            const validPlayers = game.playerOrder.filter((playerName) => playerName !== player.name && player.tileNum !== game.players[playerName].tileNum);
+            let playerTilesMap = {};
+
+            for (const playerName of validPlayers) {
+                playerTilesMap[playerName] = {
+                    tileNum: player.tileNum,
+                    direction: game.players[playerName].tileNum > player.tileNum ? -1 : 1
+                };
+            }
+            await game.movePlayersToTiles(playerTilesMap);
+        }
+    }
+};
+
+export default [
+    "Andrew Tate",
+    "King of the Hill - Cotton Hill",
+    "Heroes of the Storm - Lili",
+    "Umamusume (Trivia)",
+    "Andrew Tate",
+    "Frieren",
+    "Big Mac",
+    "Aero Pegasus Beyblade",
+    "D.A.D.",
+]

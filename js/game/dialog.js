@@ -10,8 +10,14 @@ dialog.on('show', () => {
     html.style.overflowY = 'hidden';
 
 });
-dialog.on('hide', () => {
-    html.style.overflowY = '';
+dialog.on('hide', (event) => {
+    console.log(event.detail);
+    if (event.detail === 'hide-manual') {
+        html.style.overflowY = '';
+    }
+    else {
+        event.preventDefault();
+    }
 });
 
 /* 

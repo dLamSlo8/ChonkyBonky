@@ -1,0 +1,227 @@
+import { htmlModalQuiz, htmlModalQuizBaseContent, htmlModalQuizBaseHeader, htmlModalQuizQuestion, htmlModalQuizResultContent } from '../html-blocks.js';
+import allQuizData from '../quiz-data/index.js';
+import { waitForDOMUpdate, sleep } from '../util.js';
+import Stopwatch from './stopwatch.js';
+
+export default class Quiz {
+    /**
+     * 
+     * @param {{
+     *  topic: string,
+     *  topicSlug?: string,
+     *  questionArr: {
+     *      question: string,
+     *      imageURL?: string,
+     *      answer: number,
+     *      choices: string[] 
+     *  }[],
+     *  player: Player,
+     *  uiEngine: UIEngine,
+     *  scoreTriggers?: {
+*           [key: number]: {
+     *          effectText: string,
+     *          trigger: () => void   
+     *      }
+     *  }
+     * }} obj
+     */
+    constructor({
+        topic,
+        topicSlug,
+        questionArr,
+        thumbnailURL,
+        resultText,
+        player,
+        uiEngine,
+        scoreTriggers
+    }) {
+        this.topic = topic;
+        this.topicSlug = topicSlug;
+        this.questionArr = questionArr;
+        this.player = player;
+        this.uiEngine = uiEngine;
+        this.thumbnailURL = thumbnailURL;
+        this.resultText = resultText;
+        this.scoreTriggers = scoreTriggers;
+        this.score = 0;
+        this.currentQuestionIdx = 0;
+    }
+
+    async run(withStopwatch) {
+        return new Promise(async (resolve) => {
+            let isFirstQuestion = true;
+
+            this.uiEngine.dialogSlotEle.innerHTML = htmlModalQuiz(htmlModalQuizBaseHeader(this), htmlModalQuizBaseContent(this));
+            await waitForDOMUpdate();
+            
+            const quizContentContainerEle = this.uiEngine.dialogSlotEle.querySelector('.js-quiz__content');
+            const quizQuestionContainerEle = this.uiEngine.dialogSlotEle.querySelector('.js-quiz__question-outer-container');
+            const quizNumEle = this.uiEngine.dialogSlotEle.querySelector('.js-quiz-question-num');
+            const quizScoreEle = this.uiEngine.dialogSlotEle.querySelector('.js-quiz-score');
+            const quizStopwatchEle = this.uiEngine.dialogSlotEle.querySelector('.js-quiz__stopwatch');
+            let quizStopwatch;
+
+            if (withStopwatch) {
+                quizStopwatch = new Stopwatch({ timerTextEle: quizStopwatchEle });
+                quizStopwatchEle.removeAttribute('data-invisible');
+                quizStopwatch.start();
+            }
+
+            
+
+            while (this.currentQuestionIdx !== this.questionArr.length) {
+                await (async () => {
+                    return new Promise(async (resolve) => {
+                        if (!isFirstQuestion) {
+                            await sleep(500);
+                            quizNumEle.textContent = `Question ${this.currentQuestionIdx + 1} of ${this.questionArr.length}`;
+                        }
+
+                        const currentQuestion = this.questionArr[this.currentQuestionIdx++];
+                        quizQuestionContainerEle.innerHTML = htmlModalQuizQuestion(currentQuestion);
+                        quizQuestionContainerEle.removeAttribute('data-invisible');
+
+                        if (isFirstQuestion) {
+                            this.uiEngine.dialogAPI.show();
+
+                            isFirstQuestion = false;
+                        }
+
+                        await waitForDOMUpdate();
+
+                        // Attach button handlers
+                        const choiceBtns = this.uiEngine.dialogSlotEle.querySelectorAll('.js-quiz__choice-btn');
+                        const correctChoice = this.uiEngine.dialogSlotEle.querySelector(`.js-quiz__choice-btn[data-idx="${currentQuestion.choices.findIndex((choice) => choice === currentQuestion.answer)}"]`);
+                        let isResolving = false;
+
+                        choiceBtns.forEach((ele) => {
+                            ele.addEventListener('click', async (e) => {
+                                if (isResolving) {
+                                    return ;
+                                }
+                                // Check answer
+                                const selectedQuestionIdx = parseInt(ele.getAttribute('data-idx'));
+                                const isCorrect = selectedQuestionIdx === currentQuestion.choices.findIndex((choice) => choice === currentQuestion.answer);
+
+                                if (isCorrect) {
+                                    this.score++;
+                                    ele.setAttribute('data-state', 'correct');
+                                }
+                                else {
+                                    ele.setAttribute('data-state', 'incorrect');
+                                    correctChoice.setAttribute('data-state', 'correct');
+                                }
+
+                                quizScoreEle.textContent = `Score: ${this.score}`;
+
+                                if (this.currentQuestionIdx === this.questionArr.length && withStopwatch) { // If last one, stop stopwatch.
+                                    console.log('huh');
+                                    quizStopwatch.stop();
+                                }
+
+                                if (isCorrect) {
+                                    isResolving = true;
+                                    await sleep(1000);
+                                }
+                                else {
+                                    isResolving = true;
+                                    await sleep(1500);
+                                }
+
+                                quizQuestionContainerEle.setAttribute('data-invisible', '');
+                                resolve();
+                            }, { once: true });
+                        });
+                    });
+                })();
+            }
+
+            // Show result screen
+            quizContentContainerEle.setAttribute('data-invisible', '');
+            await sleep(500);
+            let scorePercentage = this.score / this.questionArr.length * 100;
+            let resultTextType;
+
+            if (scorePercentage < 34) {
+                resultTextType = 'negative';
+            }
+            else if (scorePercentage < 66) {
+                resultTextType = 'neutral';
+            }
+            else {
+                resultTextType = 'positive';
+            }
+            
+            let resultFlavorText = this.resultText[resultTextType][Math.floor(Math.random() * this.resultText[resultTextType].length)];
+
+            quizContentContainerEle.innerHTML = htmlModalQuizResultContent(this, resultFlavorText, withStopwatch ? Stopwatch.format(quizStopwatch.elapsedMS, true) : null);
+            quizContentContainerEle.removeAttribute('data-invisible');
+
+            const quizTitleEle = this.uiEngine.dialogSlotEle.querySelector('.js-quiz__title');
+
+            quizTitleEle.textContent = 'Result';
+
+            await waitForDOMUpdate();
+
+            const quizResultContinueEle = this.uiEngine.dialogSlotEle.querySelector('.js-quiz__continue');
+            const thisQuiz = this;
+
+            quizResultContinueEle.addEventListener('click', async (e) => {
+                thisQuiz.uiEngine.dialogAPI.hide('hide-manual');
+                await sleep(200);
+                await thisQuiz.scoreTriggers?.[thisQuiz.score].trigger(thisQuiz.player, thisQuiz.uiEngine, thisQuiz.uiEngine.game);
+                resolve({
+                    score: thisQuiz.score,
+                    timeMS: quizStopwatch ? quizStopwatch.elapsedMS : null
+                });
+            }, { once: true });
+        })
+    }
+
+    static init({
+        topic,
+        topicSlug,
+        numQuestions,
+        manualQuestionArr,
+        player,
+        uiEngine,
+        scoreTriggers
+    }) {
+        let slug = topicSlug ?? slugify(topic, { lower: true, strict: true });
+        let quizData = allQuizData[slug];
+        let questionArr = manualQuestionArr;
+
+        if (numQuestions) {
+            const pool = [...(quizData.questions.map((question, idx) => ({
+            ...question,
+            imageURL: question.imageURL ?? `/img/game/quizzes/${slug}/${idx + 1}.png`
+        })))];
+            const count = Math.min(numQuestions, pool.length);
+
+            for (let i = 0; i < count; i++) { 
+                const swap = i + Math.floor(Math.random() * (pool.length - i));
+                [pool[i], pool[swap]] = [pool[swap], pool[i]];
+
+                // Randomize choices for the question.
+                for (let j = 0; j < pool[i].choices.length - 1; j++) {
+                    const swap = j + Math.floor(Math.random() * (pool[i].choices.length - j));
+                    [pool[i].choices[j], pool[i].choices[swap]] = [pool[i].choices[swap], pool[i].choices[j]];
+                }
+            }
+
+            questionArr = pool.slice(0, count);
+        }
+
+        return new this({
+            topic, 
+            topicSlug: slug,
+            questionArr,
+            player,
+            uiEngine,
+            thumbnailURL: quizData.quizThumbnailURL ?? `/img/game/quizzes/thumbnails/${slug}.png`,
+            resultText: quizData.resultText,
+            scoreTriggers
+        })
+
+    }
+}

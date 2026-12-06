@@ -1,0 +1,41 @@
+export const waitForDOMUpdate = () =>
+  new Promise((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(resolve))
+);
+
+export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Path length at which the player on the tile would be centered. (index 0 = tile 1, index 1 = tile 2, etc.)
+export const tileLengthArr = [
+  42, 125, 208, 292, 375, 458, 543, 625, 708, 792, 874, 958, 
+  1041, 1125, 1208, 1291, 1374, 1458, 1541, 1624, 1707, 1819, 1914, 
+  2041, 2124, 2208, 2291, 2374, 2458, 2542, 2625, 2707, 2791, 2874, 2958, 
+  3041, 3123, 3207, 3291, 3374, 3457, 3540, 3624, 3707, 3789, 3874, 3956, 
+  4040, 4124, 4206, 4290, 4374, 4456, 4540, 4624, 4707, 4790, 4873, 4953, 
+  5040, 5122, 5206, 5289, 5373, 5456, 5539, 5623];
+
+export const PLAYER_SIZE_PX = 50;
+
+export const PLAYER_MOVEMENT_TRANSITION_MS = 200;
+
+export const PLAYER_NAMES = ['Andy', 'David', 'Derek'];
+
+export const JAIL_CENTER_POSITION = {x: 749, y: 543};
+
+export const TURNS_IN_JAIL = 3;
+
+export const LEAVE_JAIL_ROLL_RESULTS = [6, 7, 67];
+
+export const NUM_TILES = 67;
+
+export const DEFAULT_MIN_ROLL = 1;
+
+export const DEFAULT_MAX_ROLL = 7;
+
+export const DEFAULT_CARD_ALREADY_DISCOVERED_RESOLVE_MS = 4000;
+
+export const TILE_IMG_PATH = '/img/game/tiles/';
+
+export const TILE_FULL_IMG_PATH = '/img/game/tiles/full/';
+
+export const ROLL_RESULT_CALC_TRANSITION_MS = 750;

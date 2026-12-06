@@ -1,9 +1,0 @@
-[{
-    "name": "D.A.D.",
-    "description": "Through the power of friendship, you gather all your opponents together.",
-    "effectText": "Pulls all players to your tile."
-}, {
-    "name": "Aero Pegasus Beyblade",
-    "description": "Aero Pegasus lets it rip, blowing you in any direction based on your luck.",
-    "effectText": "Moves you either +3 tiles or -3 tiles based on another dice roll."
-}]

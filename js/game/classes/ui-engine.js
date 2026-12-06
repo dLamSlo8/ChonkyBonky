@@ -1,0 +1,635 @@
+import { htmlCard, htmlCustomPlayerRollHeader, htmlInitialRollBase, htmlInitialRollPlayer, htmlInitialRollPlayerOrderItem, htmlModalCardDiscovered, htmlPlayerOrderItem, htmlTileClipPath, htmlTileImg, textPlayerRollHeader, htmlBasePlayerRoll, textJailRollSubheader, htmlPlayerSelector, htmlPlayerRollState } from '../html-blocks.js';
+import { DEFAULT_CARD_ALREADY_DISCOVERED_RESOLVE_MS, LEAVE_JAIL_ROLL_RESULTS, ROLL_RESULT_CALC_TRANSITION_MS, sleep, TILE_IMG_PATH, waitForDOMUpdate } from '../util.js';
+import Game from './game.js';
+import { PLAYER_NAMES } from '../util.js';
+
+/**
+ * UIEngine handles all the DOM manipulation required for the game.
+ */
+export default class UIEngine {
+    constructor(game, gameRootEle, dialogRootEle, dialogAPI) {
+        this.game = game;
+        this.gameRootEle = gameRootEle;
+        this.gameBoardEle = gameRootEle.querySelector('.js-game-board');
+        this.dialogRootEle = dialogRootEle;
+        this.dialogSlotEle = dialogRootEle.querySelector('.js-dialog-slot');
+        this.dialogAPI = dialogAPI;
+    }
+
+    /**
+     * Renders the initial roll once the game starts.
+     */
+    async renderInitialRoll() {
+        return new Promise(async (resolve) => {
+            let playerIdx = 0;
+
+            const playerOrder = []; // { playerName: string, rollResult: number }[]
+
+            this.dialogSlotEle.innerHTML = htmlInitialRollBase();
+            await waitForDOMUpdate();
+
+            const playerSlotEle = this.dialogSlotEle.querySelector('.js-player-slot');
+            const playerOrderListEle = this.dialogSlotEle.querySelector('.js-player-order-list');
+            const thisUIEngine = this;
+
+            this.dialogAPI.show();
+
+            async function renderIndividualRoll(playerName) {
+                playerSlotEle.innerHTML = htmlInitialRollPlayer(playerName);
+
+                await waitForDOMUpdate();
+
+                const rollResult = Game.rollDie();
+                const rollButtonEle = thisUIEngine.dialogRootEle.querySelector('.js-roll-button');
+
+                playerOrder.push({
+                    playerName,
+                    rollResult,
+                    playerNum: playerOrder.length
+                });
+
+                playerOrder.sort((player1, player2) => {
+                    const rollResultComparison = player2.rollResult - player1.rollResult;
+
+                    return rollResultComparison !== 0 ? rollResultComparison : (player1.playerNum - player2.playerNum);
+                });
+
+                rollButtonEle.addEventListener('click', async () => {
+                    await UIEngine.renderRollDie(rollButtonEle, rollResult);
+                    await sleep(1000);
+                    // update player order, replace number animator with roll button again, show new player (by recursively calling the function)
+                    playerOrderListEle.innerHTML = playerOrder.reduce((acc, val) => `
+                        ${acc}${htmlInitialRollPlayerOrderItem(val)}
+                    `, '');
+
+                    if (playerIdx === PLAYER_NAMES.length) { // Post-roll.
+                        thisUIEngine.game.playerOrder = playerOrder.map(({ playerName }) => playerName);
+                        await waitForDOMUpdate();
+                        await sleep(2500);
+                        thisUIEngine.dialogAPI.hide('hide-manual');
+
+                        const headerPlayerOrderEle = document.querySelector('.js-header-player-order');
+                        const headerPlayerOrderListEle = document.querySelector('[data-section="header"] .js-player-order-list');
+                        const totalMoneyRaisedWrapperEle = document.querySelector('.js-total-money-raised-wrapper');
+                        
+                        headerPlayerOrderEle.removeAttribute('data-hidden');
+                        totalMoneyRaisedWrapperEle.removeAttribute('data-hidden');
+                        headerPlayerOrderListEle.innerHTML = playerOrder.reduce((acc, val) => `
+                            ${acc}${htmlPlayerOrderItem(val.playerName)}
+                        `, '');
+
+                        for (const playerName of thisUIEngine.game.playerOrder) {
+                            await thisUIEngine.game.movePlayerToTile(playerName, 1);
+                        }
+
+                        resolve();
+                        return ;
+                    }
+
+                    const numberAnimatorEle = Array.from(rollButtonEle.parentNode.children).find((sibling) => sibling !== rollButtonEle && sibling.classList.contains('js-number-animator'));
+
+                    rollButtonEle.removeAttribute('data-hidden');
+                    numberAnimatorEle?.setAttribute('data-hidden', '');
+
+                    await renderIndividualRoll(PLAYER_NAMES[playerIdx++]);
+                }, { once: true });
+            }
+
+            await renderIndividualRoll(PLAYER_NAMES[playerIdx++]);
+        })
+        
+    }
+
+    async renderPlayerRoll(isInitial) {
+        if (!isInitial) {
+            console.log('sleeping');
+            await sleep(750);
+        }
+
+        const playerName = this.game.playerOrder[this.game.turnNum - 1];
+        const player = this.game.players[playerName];
+        const playerState = player.playerState[0];
+
+        this.game.turnNum = (this.game.turnNum % PLAYER_NAMES.length) + 1;
+
+        // Render active player in player order, remove active from other player.
+        const playerOrderActiveItem = document.querySelector(`.js-player-order-item[data-active]`);
+        const playerOrderItem = document.querySelector(`.js-player-order-item[data-name="${playerName}"]`);
+
+        playerOrderActiveItem?.removeAttribute('data-active');
+        playerOrderItem?.setAttribute('data-active', '');
+
+        console.log(playerName);
+
+        if (playerState?.isJail) {
+            // Lookahead to see if more ifJailed, otherwise, player is out of jail.
+            if (!player.playerState[1]?.isJail) {
+                player.playerState = player.playerState.slice(1); // Remove all remaining jail states.
+
+                await this.renderTextOnly({
+                    title: textPlayerRollHeader(playerName),
+                    description: 'You are now out of jail!',
+                    durationMS: 2750
+                });
+                await this.game.removePlayerFromJail(playerName);
+                await this.hidePlayerRoll();
+                await this.renderPlayerRoll();
+
+                return ;
+            }
+            else {
+                if (playerState?.isSkip) {
+                    player.playerState = player.playerState.slice(1);
+
+                    await this.renderTextOnly({
+                        title: textPlayerRollHeader(playerName),
+                        description: 'Skip Turn (skip get-out-of-jail roll.)',
+                        durationMS: 3500
+                    });
+                    await this.hidePlayerRoll();
+                    await this.renderPlayerRoll();
+
+                    return ;
+                }
+
+                // Still jailed
+
+                const rollResult = await this.renderRoll({
+                    title: textPlayerRollHeader(playerName),
+                    subtitle: textJailRollSubheader(player.playerState.filter(({ isJail }) => isJail).length - 1),
+                    description: 'Roll a 6, 7, or 67 to get out of jail.'
+                });
+
+                if (LEAVE_JAIL_ROLL_RESULTS.includes(rollResult)) { // Leave jail early.
+                    const newPlayerState = [...player.playerState];
+
+                    for (const playerState of newPlayerState) {
+                        delete playerState.isJail;
+                    }
+
+                    player.playerState = newPlayerState;
+
+                    await this.game.removePlayerFromJail(playerName);
+                    await this.hidePlayerRoll();
+                    await this.renderPlayerRoll();
+                }
+                else {
+                    player.playerState = player.playerState.slice(1);
+                    await this.hidePlayerRoll();
+                    await this.renderPlayerRoll();
+                }
+
+                return ;
+            }
+        }
+
+        if (playerState?.isSkip) {
+            player.playerState = player.playerState.slice(1);
+
+            await this.renderTextOnly({
+                title: textPlayerRollHeader(playerName),
+                description: 'Skip Turn',
+                durationMS: 2750
+            });
+            await this.hidePlayerRoll();
+            await this.renderPlayerRoll();
+            return ;
+        }
+
+        let rollResult = await this.renderRoll({
+            title: textPlayerRollHeader(playerName),
+            description: htmlPlayerRollState({
+                rollBuff: player.buffText,
+                rollDebuff: player.debuffText,
+                buffTiles: playerState?.buffTiles,
+                debuffTiles: playerState?.debuffTiles
+            }),
+            ...(playerState?.rollRange && {
+                rollFn() {
+                    if (playerState.rollRange.minValue) {
+                        const randomNum = Math.random();
+
+                        if (randomNum < 0.01) return 67;
+
+                        return Math.floor(randomNum * playerState.rollRange.numValues) + playerState.rollRange.minValue;
+                    }
+                    else if (playerState.rollRange.exact) {
+                        const randomNum = Math.random();
+                        
+                        if (randomNum < 0.01) return 67;
+
+                        return playerState.rollRange.exact[Math.floor(randomNum * playerState.rollRange.exact.length)];
+                    }
+
+                    return null;
+                },
+                rollValues: (() => {
+                    if (playerState.rollRange.minValue) {
+                        const retArr = [];
+
+                        for (let val = minValue; val < playerState.rollRange.minValue + playerState.rollRange.numValues; val++) {
+                            retArr.push(val);
+                        }
+
+                        return [...retArr, 67];
+                    }
+
+                    return playerState.rollRange.exact ? [...playerState.rollRange.exact, 67] : [];
+                })()
+            }),
+            rollResultModifiers: {
+                ...(playerState?.rollMultiplier && {
+                    multiplier: playerState.rollMultiplier
+                }),
+                ...(playerState?.rollAdd && {
+                    add: playerState.rollAdd
+                }),
+            }
+        });
+
+        console.log(`Roll result: ${rollResult}`);
+
+        rollResult *= (playerState?.rollMultiplier ?? 1);
+        rollResult = Math.floor(rollResult);
+        rollResult += (playerState?.rollAdd ?? 0);
+
+        console.log(`Roll result (post multi ${playerState?.rollMultiplier ?? 1} and add ${(playerState?.rollAdd ?? 0)}): ${rollResult}`);
+
+        
+        await this.game.movePlayerNumTiles(playerName, rollResult);
+        await this.hidePlayerRoll();
+
+        player.playerState = player.playerState.slice(1);
+
+        const newTileNum = player.tileNum;
+        const newTile = this.game.tiles[newTileNum - 1];
+
+        const tileAlreadyDiscovered = this.game.updateTilesDiscovered(newTile.name);
+
+        await this.renderTileOnBoard(newTile);
+
+        if (!tileAlreadyDiscovered) {
+            await this.renderCardDiscovered(newTile);
+        }
+        else {
+            await this.renderCardAlreadyDiscovered(newTile);
+        }
+
+        await this.game.tiles[newTileNum - 1].trigger?.(player, this, this.game);
+
+        await this.renderPlayerRoll();
+    }
+
+    async renderCardDiscovered(tile) {
+        return new Promise(async (resolve) => {
+            this.dialogSlotEle.innerHTML = htmlModalCardDiscovered(tile);
+            this.dialogAPI.show();
+
+            await waitForDOMUpdate();
+
+            const closeButton = this.dialogSlotEle.querySelector('.js-card-discovered__close');
+
+            closeButton.addEventListener('click', async () => {
+                this.dialogAPI.hide('hide-manual');
+                await sleep(300);
+                resolve();
+            }, { once: true });
+        })
+    }
+
+    async renderTileOnBoard(tile) {
+        const gameBoardDefs = this.gameBoardEle.querySelector('.js-game-board__defs');
+
+        if (!gameBoardDefs.querySelector(`#tile-${tile.num}`)) {
+            const currPathD = tile.pathEle.getAttribute('d');
+            const {x, y, width, height} = tile.pathEle.getBBox();
+            //    const padding = 6;
+
+            gameBoardDefs.insertAdjacentHTML('beforeend', htmlTileClipPath(tile.num, currPathD));
+            this.gameBoardEle.insertAdjacentHTML('beforeend', htmlTileImg(`${TILE_IMG_PATH}${slugify(tile.name, { lower: true, strict: true })}.png`, tile.num, {
+                x: x,
+                y: y,
+                width: width,
+                height: height
+            }));
+
+            await waitForDOMUpdate();
+        }
+    }
+
+    async renderCardAlreadyDiscovered(tile) {
+        return new Promise(async (resolve) => {
+            /**
+             * 1. Add card to card display element.
+             * 2. Transition in card display element.
+             * 3. Start timer (5-10s?)
+             * 4. Set transitionend event, which will hide card.
+             */
+            const cardDisplayEle = this.gameRootEle.querySelector('[data-section="card-display"]');
+            const cardTimerProgressEle = cardDisplayEle.querySelector('.js-card-timer-progress-inner');
+
+            cardDisplayEle.insertAdjacentHTML('afterbegin', htmlCard(tile));
+            cardDisplayEle.removeAttribute('data-invisible');
+            cardTimerProgressEle.setAttribute('data-active', '');
+
+            console.log(tile.animationSpeed?.cardAlreadyDiscovered);
+
+            if (tile.animationSpeed?.cardAlreadyDiscovered) {
+                cardTimerProgressEle.style.setProperty('--card-disappear-speed', `${tile.animationSpeed.cardAlreadyDiscovered.disappearMS}ms`);
+            }
+
+            cardTimerProgressEle.addEventListener('transitionend', function(e) {
+                cardDisplayEle.setAttribute('data-invisible', '');
+
+                setTimeout(() => {
+                    cardDisplayEle.querySelector('.js-card')?.remove();
+                    cardTimerProgressEle.removeAttribute('data-active'); 
+                    cardTimerProgressEle.style.removeProperty('--card-disappear-speed');
+                    cardDisplayEle.style.setProperty('--translate-x', '0px');
+                }, 300);
+            }, { once: true });
+
+            setTimeout(() => {
+                console.log('resolved');
+                resolve();
+            }, tile.animationSpeed?.cardAlreadyDiscovered?.resolveMS ?? DEFAULT_CARD_ALREADY_DISCOVERED_RESOLVE_MS); // Default is 4000ms.
+        });
+    }
+
+    async hidePlayerRoll() {
+        console.log('hiding playyer roll');
+        return new Promise((resolve) => {
+            const playerRollEle = this.gameRootEle.querySelector('[data-section="player-roll"]');
+
+            playerRollEle.setAttribute('data-invisible', '');
+
+            setTimeout(async () => {
+                playerRollEle.innerHTML = htmlBasePlayerRoll;
+                await waitForDOMUpdate();
+                resolve();
+            }, 300);
+        })
+    }
+
+    async renderTextOnly({
+        title,
+        subtitle,
+        description,
+        durationMS=5000,
+        resolveDurationMS=durationMS,
+    }) {
+        return new Promise((resolve) => {
+            const playerNameEle = this.gameRootEle.querySelector('.js-player-roll-slot');
+            const triggerHeaderEle = this.gameRootEle.querySelector('.js-player-roll-header-subtitle-slot');
+            const rollEffectTextEle = this.gameRootEle.querySelector('.js-player-roll__trigger-effect');
+            const playerRollEle = this.gameRootEle.querySelector('[data-section="player-roll"]');
+            const rollButtonEle = playerRollEle.querySelector('.js-roll-button');
+
+            // TEST - remove
+            const rollTestWrapperEle = this.gameRootEle.querySelector('.js-roll-TEST-wrapper');
+        
+            playerNameEle.textContent = title;
+            triggerHeaderEle.textContent = subtitle ?? '';
+            rollEffectTextEle.style.setProperty('text-align', 'center');
+            rollEffectTextEle.style.setProperty('font-size', '1.25rem');
+            rollEffectTextEle.innerHTML = description ?? '';
+
+            playerRollEle.removeAttribute('data-invisible');
+            rollButtonEle.setAttribute('data-hidden', '');
+
+            // TEST - remove
+            rollTestWrapperEle.setAttribute('data-hidden', '');
+
+            const cardTimerProgressWrapperEle = this.gameRootEle.querySelector('.js-card-timer-progress');
+            const cardTimerProgressEle = this.gameRootEle.querySelector('.js-player-roll-timer-progress-inner');
+
+            cardTimerProgressWrapperEle.removeAttribute('data-invisible');
+            cardTimerProgressEle.style.setProperty('--card-disappear-speed', `${durationMS}ms`);
+            cardTimerProgressEle.setAttribute('data-active', '');
+
+            // Move card to the left if it exists (TODO: up for mobile)
+            const cardEle = this.gameRootEle.querySelector('[data-section="card-display"] > .js-card');
+
+            if (cardEle) {
+                cardEle.parentNode.style.setProperty('--translate-x', '-280px');
+            }
+
+            setTimeout(() => {
+                resolve();
+            }, resolveDurationMS);
+        });
+    }
+
+    /* 
+        Generic roll function. Returns roll result. Resolves after die finishes rolling.
+    */
+    async renderRoll({
+        title,
+        subtitle,
+        description,
+        rollFn,
+        rollValues,
+        rollResultModifiers
+    }) {
+        return new Promise((resolve) => {
+            /* 
+                1. Display roll UI on the bottom right of the screen.
+                2. Display current user's turn (based on this.turnNum, increment it as well)
+                3. Add event listener to roll button.
+            */
+
+            // Update player name in UI.
+            const playerNameEle = this.gameRootEle.querySelector('.js-player-roll-slot');
+            const triggerHeaderEle = this.gameRootEle.querySelector('.js-player-roll-header-subtitle-slot');
+            const rollEffectTextEle = this.gameRootEle.querySelector('.js-player-roll__trigger-effect');
+
+            // TEST - remove
+            const rollTestButtonEle = this.gameRootEle.querySelector('.js-roll-btn-TEST');
+
+            playerNameEle.textContent = title;
+            triggerHeaderEle.textContent = subtitle ?? '';
+            rollEffectTextEle.innerHTML = description ?? '';
+
+            // Show roll button.
+            const rollButtonEle = this.gameRootEle.querySelector('.js-roll-button');
+            const numberAnimatorEle = Array.from(rollButtonEle.parentNode.children).find((sibling) => sibling !== rollButtonEle && sibling.classList.contains('js-number-animator'));
+
+            // TEST - remove
+            rollTestButtonEle.removeAttribute('data-hidden');
+            
+            rollButtonEle.removeAttribute('data-hidden');
+            numberAnimatorEle?.setAttribute('data-hidden', '');
+
+            // Render player roll card.
+            this.gameRootEle.querySelector('[data-section="player-roll"]').removeAttribute('data-invisible');
+
+            // Move card to the left if it exists (TODO: up for mobile)
+            const cardEle = this.gameRootEle.querySelector('[data-section="card-display"] > .js-card');
+
+            if (cardEle) {
+                cardEle.parentNode.style.setProperty('--translate-x', '-280px');
+            }
+
+            let rollResult = rollFn ? rollFn() : Game.rollDie();
+
+            rollButtonEle.addEventListener('click', async () => {
+                document.querySelector('.js-roll-TEST-wrapper').setAttribute('data-hidden', '');
+                await UIEngine.renderRollDie(rollButtonEle, rollResult, rollValues, rollResultModifiers);
+                await sleep(1000);
+                resolve(rollResult);
+            }, { once: true });
+
+            // TEST - remove
+            rollTestButtonEle.addEventListener('click', async () => {
+                const rollResult = parseInt(document.querySelector('.js-roll-TEST').value);
+
+                resolve(rollResult);
+            }, { once: true });
+        })
+    }
+
+
+        /* 
+        Generic roll function. Returns roll result. Resolves after die finishes rolling.
+    */
+    async renderPlayerSelect({
+        playerName,
+        title,
+        subtitle,
+        description,
+    }) {
+        return new Promise(async (resolve) => {
+            /* 
+                1. Display roll UI on the bottom right of the screen.
+                2. Display current user's turn (based on this.turnNum, increment it as well)
+                3. Add event listener to roll button.
+            */
+
+            // Update player name in UI.
+            const playerNameEle = this.gameRootEle.querySelector('.js-player-roll-slot');
+            const triggerHeaderEle = this.gameRootEle.querySelector('.js-player-roll-header-subtitle-slot');
+            const rollEffectTextEle = this.gameRootEle.querySelector('.js-player-roll__trigger-effect');
+            const rollButtonEle = this.gameRootEle.querySelector('.js-roll-button');
+
+            // TEST - remove
+            const rollTestWrapperEle = this.gameRootEle.querySelector('.js-roll-TEST-wrapper');
+
+            playerNameEle.textContent = title;
+            triggerHeaderEle.textContent = subtitle ?? '';
+            rollEffectTextEle.textContent = description ?? '';
+
+            rollButtonEle.setAttribute('data-hidden', '');
+            
+            // TEST - remove
+            rollTestWrapperEle.setAttribute('data-hidden', '');
+
+            // Insert player selectors.
+            const playerSelectorEle = this.gameRootEle.querySelector('.js-player-selector-slot');
+
+            playerSelectorEle.innerHTML = htmlPlayerSelector(playerName);
+            playerSelectorEle.removeAttribute('data-hidden');
+
+            // Render player roll card.
+            this.gameRootEle.querySelector('[data-section="player-roll"]').removeAttribute('data-invisible');
+
+            // Move card to the left if it exists (TODO: up for mobile)
+            const cardEle = this.gameRootEle.querySelector('[data-section="card-display"] > .js-card');
+
+            if (cardEle) {
+                cardEle.parentNode.style.setProperty('--translate-x', '-280px');
+            }
+
+            // const rollResult = rollFn ? rollFn() : Game.rollDie();
+            await waitForDOMUpdate();
+            const playerEles = playerSelectorEle.querySelectorAll('.js-player-selector');
+            const thisUIEngine = this;
+
+            playerEles.forEach((ele) => ele.addEventListener('click', async function() {
+                await thisUIEngine.hidePlayerRoll();
+                resolve(thisUIEngine.game.players[ele.getAttribute('data-name')]);
+            }, { once: true }));
+        })
+    }
+
+    /**
+     * 
+     * @param {*} rollButtonEle
+     * @param {*} rollResult 
+     */
+    static async renderRollDie(rollButtonEle, rollResult, rollValues=[1,2,3,4,5,6,7,67], rollResultModifiers) {
+        // Get number animator sibling.
+        const numberAnimatorEle = Array.from(rollButtonEle.parentNode.children).find((sibling) => sibling !== rollButtonEle && sibling.classList.contains('js-number-animator'));
+        const numberEle = numberAnimatorEle.querySelector('.js-number-animator__number');
+
+        rollButtonEle.setAttribute('data-hidden', '');
+        numberAnimatorEle?.removeAttribute('data-hidden');
+
+        function spin() {
+            return new Promise((resolve) => {
+                let i = 0;
+                let delay = 40;
+
+                function tick() {
+                    const value = rollValues[i];
+
+                    numberEle.textContent = value;
+
+                    if (delay > 300 && value === rollResult) {
+                        return resolve();
+                    }
+
+                    i = (i + 1) % rollValues.length;
+                    delay *= 1.1; // each step is 10% slower
+                    setTimeout(tick, delay);
+                }
+
+                tick();
+            });
+        }
+
+        await spin();
+
+        if (rollResultModifiers && Object.keys(rollResultModifiers).length) {
+            let newRollResult = Math.floor(rollResult * (rollResultModifiers.multiplier ?? 1));
+            await sleep(700);
+            // Multiply first, then add.
+            numberEle.setAttribute('data-invisible', '');
+            await sleep(ROLL_RESULT_CALC_TRANSITION_MS - 100);
+            if (rollResultModifiers.multiplier) {
+                numberEle.textContent = `x${rollResultModifiers.multiplier}`;
+                numberEle.style.setProperty('--font-size', '32px');
+                numberEle.removeAttribute('data-invisible');
+                await sleep(ROLL_RESULT_CALC_TRANSITION_MS);
+                numberEle.setAttribute('data-invisible', '');
+                await sleep(ROLL_RESULT_CALC_TRANSITION_MS);
+                numberEle.textContent = newRollResult;
+                numberEle.style.removeProperty('--font-size');
+                numberEle.removeAttribute('data-invisible');
+
+                if (rollResultModifiers.add) {
+                    await sleep(ROLL_RESULT_CALC_TRANSITION_MS);
+                    numberEle.setAttribute('data-invisible', '');
+                    await sleep(ROLL_RESULT_CALC_TRANSITION_MS);
+                }
+            }
+
+            newRollResult += (rollResultModifiers.add ?? 0);
+
+            if (rollResultModifiers.add) {
+                numberEle.textContent = `${rollResultModifiers.add > 0 ? '+' : '-'}${rollResultModifiers.add}`;
+                numberEle.style.setProperty('--font-size', '32px');
+                numberEle.removeAttribute('data-invisible');
+                await sleep(ROLL_RESULT_CALC_TRANSITION_MS);
+                numberEle.setAttribute('data-invisible', '');
+                await sleep(ROLL_RESULT_CALC_TRANSITION_MS);
+                numberEle.textContent = newRollResult;
+                numberEle.style.removeProperty('--font-size');
+                numberEle.removeAttribute('data-invisible');
+            }
+        }
+    }
+
+    static async renderMoneyRaised(moneyRaisedEle, money) {
+        moneyRaisedEle.textContent = money;
+    }
+}
