@@ -1143,7 +1143,7 @@ input {
     z-index: 2;
     bottom: 1.5rem;
     right: 1.5rem;
-    min-width: 250px;
+    width: 350px;
     min-height: 290px;
     background-color: var(--white);
     border-radius: 0.5rem;
