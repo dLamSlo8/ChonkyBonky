@@ -340,7 +340,7 @@ export default class Game {
             effectText, 
             triggeredRollEffectText, 
             imageURL ?? `${TILE_IMG_PATH}${slugify(name, { lower: true, strict: true })}.png`,
-            fullImageURL ?? `${TILE_FULL_IMG_PATH}${slugify(name, { lower: true, strict: true })}.png`, 
+            fullImageURL ?? `${TILE_FULL_IMG_PATH}${slugify(name, { lower: true, strict: true })}.webp`, 
             game, 
             trigger, 
             Game.getTileCoords(gameBoardEle, gameBoardPathEle, idx + 1), 
