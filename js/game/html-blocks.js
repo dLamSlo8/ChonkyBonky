@@ -247,8 +247,8 @@ export const htmlPlayerStateTooltip = ({
             <span>: ${tileCountMap[tileName].count}</span>
         </li>
     `).join('')}
-    ${rollBuff ? `<li class="c-player-state"><img src="/img/game/DiceUp.png" alt="Dice up icon" /><span>: ${rollBuff}</span></li>` : ''}
-    ${rollDebuff ? `<li class="c-player-state"><img src="/img/game/DiceDown.png" alt="Dice down icon" /><span>: ${rollDebuff}</span></li>` : ''}
+    ${rollBuff ? `<li class="c-player-state"><img src="/img/game/status-effects/DiceUp.png" alt="Dice up icon" /><span>: ${rollBuff}</span></li>` : ''}
+    ${rollDebuff ? `<li class="c-player-state"><img src="/img/game/status-effects/DiceDown.png" alt="Dice down icon" /><span>: ${rollDebuff}</span></li>` : ''}
 `;
 
 export const htmlPlayerRollState = ({
@@ -261,7 +261,7 @@ export const htmlPlayerRollState = ({
     ${rollBuff ? `
         <li class="c-player-roll-tiles-wrapper">
             <div class="flex items-center w-max space-x-3">
-                <img src="/img/game/DiceUp.png" alt="Dice up icon" /><span>: ${rollBuff}</span>
+                <img src="/img/game/status-effects/DiceUp.png" alt="Dice up icon" /><span>: ${rollBuff}</span>
             </div>
             <ul class="c-player-roll-tiles">
                 ${buffTiles.map((tile) => (`
@@ -280,7 +280,7 @@ export const htmlPlayerRollState = ({
     ${rollDebuff ? `
         <li class="c-player-roll-tiles-wrapper">
             <div class="flex items-center w-max space-x-3">
-                <img src="/img/game/DiceDown.png" alt="Dice down icon" /><span>: ${rollDebuff}</span>
+                <img src="/img/game/status-effects/DiceDown.png" alt="Dice down icon" /><span>: ${rollDebuff}</span>
             </div>
             <ul class="c-player-roll-tiles">
                 ${debuffTiles.map((tile) => (`
