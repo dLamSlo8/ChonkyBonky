@@ -24,7 +24,7 @@ export default [
         imageURL: "/img/game/quizzes/invincible/4.png"
     },
     {
-        question: "Fill in the blank. “I am __________”",
+        question: "Fill in the blank. \“I am __________\”",
         answer: "Invincible",
         choices: ['Dead', 'Invincible', 'Out of here', 'Steve'],
         imageURL: "/img/game/quizzes/invincible/5.png"
@@ -128,7 +128,7 @@ export default [
     {
         question: "What is the central conflict of the series?",
         answer: "The tension between Mark and his father's true nature",
-        choices: ['Fighting space aliens', 'The tension between Mark and his father's true nature', 'A high school romance', 'Winning a superhero tournament'],
+        choices: ['Fighting space aliens', 'The tension between Mark and his father\'s true nature', 'A high school romance', 'Winning a superhero tournament'],
         imageURL: "/img/game/quizzes/invincible/22.png"
     },
 ];

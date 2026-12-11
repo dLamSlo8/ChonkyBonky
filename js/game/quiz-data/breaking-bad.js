@@ -50,7 +50,7 @@ export default [
     {
         question: "What is Walter White's criminal alias?",
         answer: "Heisenberg",
-        choices: ['Heisenberg', 'Cap'n Cook', 'Blue Sky', 'The Chemist'],
+        choices: ['Heisenberg', 'Cap\'n Cook', 'Blue Sky', 'The Chemist'],
         imageURL: "/img/game/quizzes/breaking-bad/9.png"
     },
     {
@@ -72,7 +72,7 @@ export default [
         imageURL: "/img/game/quizzes/breaking-bad/12.png"
     },
     {
-        question: "Which character is a sleazy criminal lawyer who often provides "legal" help to the cartel?",
+        question: "Which character is a sleazy criminal lawyer who often provides \"legal\" help to the cartel?",
         answer: "Saul Goodman",
         choices: ['Mike Ehrmantrecht', 'Saul Goodman', 'Hank Schrader', 'Tuco Salamanca'],
         imageURL: "/img/game/quizzes/breaking-bad/13.png"

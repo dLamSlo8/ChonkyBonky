@@ -56,7 +56,7 @@ export default [
     {
         question: "What is the name of the main racing circuit in the series?",
         answer: "The Twinkle Series",
-        choices: ['The World Cup', 'The Twinkle Series', 'The Derby League', 'The Runner's Cup'],
+        choices: ['The World Cup', 'The Twinkle Series', 'The Derby League', 'The Runner\'s Cup'],
         imageURL: "/img/game/quizzes/umamusume/10.png"
     },
     {
@@ -74,7 +74,7 @@ export default [
     {
         question: "In the series, what happens after a race is completed?",
         answer: "A 'Winning Live' idol performance",
-        choices: ['A dance party', 'A 'Winning Live' idol performance', 'A medal ceremony only', 'A dinner party'],
+        choices: ['A dance party', 'A \'Winning Live\' idol performance', 'A medal ceremony only', 'A dinner party'],
         imageURL: "/img/game/quizzes/umamusume/13.png"
     },
     {
@@ -110,7 +110,7 @@ export default [
     {
         question: "How do the races typically end?",
         answer: "With a 'Winning Live' performance",
-        choices: ['With a trophy presentation', 'With a 'Winning Live' performance', 'With a heavy meal', 'With a nap'],
+        choices: ['With a trophy presentation', 'With a \'Winning Live\' performance', 'With a heavy meal', 'With a nap'],
         imageURL: "/img/game/quizzes/umamusume/19.png"
     },
     {
