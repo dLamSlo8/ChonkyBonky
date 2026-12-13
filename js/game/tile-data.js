@@ -6,7 +6,7 @@ import Wordle from "./classes/wordle.js";
 export const tileEffectMap = {
     "King of the Hill - Cotton Hill": {
         description: "Break the shins of all other players.",
-        effectImageURL: "/img/game/status-effects/broken-shin.png",
+        effectImageURL: "/img/game/status-effects/BrokenShin.png",
         effectText: "For the next 2 turns, all other players have their roll range cut to 1-2.",
         animationSpeed: {
             cardAlreadyDiscovered: {
