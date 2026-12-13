@@ -189,7 +189,6 @@
 
     &[data-selected] {
         background-color: #89CFF0;
-        cursor: auto;
     }
 }
 

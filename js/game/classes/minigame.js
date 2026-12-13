@@ -1,7 +1,7 @@
 import { htmlMinigameDescription1v1v1Content, htmlMinigameQuizRollContent, htmlMinigameRollContent, htmlMinigame1v1v1ResultsContent, htmlModalContent, htmlModalContentWithHeader, htmlPlayerAnimator, htmlModal, htmlMinigameRollRewardsContent, htmlMinigameDescription1v2Content, htmlMinigameChooseQuizQuestionsContent, htmlMinigame1v2ResultsContent, htmlMinigameDescription1v1v1WithPlayerOrder, htmlMinigameChooseWordContent } from "../html-blocks.js";
 import minigameData from "../minigame-data.js";
 import quizData, { allQuizTopics } from "../quiz-data/index.js";
-import { waitForDOMUpdate, sleep, getPlayerImgURL, PLAYER_NAMES, getRandomArrValues, randomizeArr } from "../util.js";
+import { waitForDOMUpdate, sleep, getPlayerImgURL, PLAYER_NAMES, getRandomArrValues, randomizeArr, getRandomNumber } from "../util.js";
 import UIEngine from "./ui-engine.js";
 import Wordle from "./wordle.js";
 
@@ -185,7 +185,7 @@ export default class Minigame {
 
     static #minigameRandomRewards = {
         rollAdd: () => {
-            const value = Math.floor(Math.random() * 3) + 2; // [2,3,4]
+            const value = getRandomNumber(2, 3); // [2,3,4]
 
             return {
                 text: `Add +${value} to your next roll.`,
@@ -201,7 +201,7 @@ export default class Minigame {
         },
         rollMultiplier: () => {
             const values = [1.5, 2];
-            const winningIdx = Math.floor(Math.random() * values.length);
+            const winningIdx = getRandomNumber(0, values.length);
 
             return {
                 text: `Add x${values[winningIdx]} multiplier to your next roll.`,
@@ -416,28 +416,36 @@ export default class Minigame {
                 const questionArr = Array.from(this.uiEngine.dialogSlotEle.querySelectorAll('.js-minigame__question'));
                 const continueBtnEle = this.uiEngine.dialogSlotEle.querySelector('.js-btn__continue');
                 
-                await (() => {
-                    return new Promise((resolve) => {
-                        questionArr.forEach((ele) => {
-                            ele.addEventListener('click', () => {
-                                if (chosenQuestions.length < Minigame.#MAX_QUIZ_QUESTIONS) {
-                                    chosenQuestions.push(quizQuestions[parseInt(ele.getAttribute('data-idx'))]);
+                questionArr.forEach((ele) => {
+                    ele.addEventListener('click', () => {
+                        if (chosenQuestions.length < Minigame.#MAX_QUIZ_QUESTIONS || ele.hasAttribute('data-selected')) {
+                            const questionIdx = parseInt(ele.getAttribute('data-idx'));
+                            
+                            if (ele.hasAttribute('data-selected')) {
+                                chosenQuestions.splice(chosenQuestions.findIndex((question) => quizQuestions.findIndex((compareQuestion) => compareQuestion.question === question.question ) === questionIdx), 1);
+                                ele.removeAttribute('data-selected');
+                            }
+                            else {
+                                chosenQuestions.push(quizQuestions[questionIdx]);
+                                ele.setAttribute('data-selected', '');
+                            }
 
-                                    ele.setAttribute('data-selected', '');
-                                    contentHeaderEle.textContent = `Choose ${Minigame.#MAX_QUIZ_QUESTIONS - chosenQuestions.length} quiz questions`;
+                            contentHeaderEle.textContent = `Choose ${Minigame.#MAX_QUIZ_QUESTIONS - chosenQuestions.length} quiz questions`;
 
-                                    if (chosenQuestions.length === Minigame.#MAX_QUIZ_QUESTIONS) {
-                                        continueBtnEle.removeAttribute('data-disabled');
-                                        resolve();
-                                    }
-                                }
-                            }, { once: true });
-                        })
+                            if (chosenQuestions.length === Minigame.#MAX_QUIZ_QUESTIONS) {
+                                continueBtnEle.removeAttribute('data-disabled');
+                            }
+                            else {
+                                continueBtnEle.setAttribute('data-disabled', '');
+                            }
+                        }
                     });
-                })();
+                });
 
                 continueBtnEle.addEventListener('click', () => {
-                    resolve(chosenQuestions);
+                    if (chosenQuestions.length === Minigame.#MAX_QUIZ_QUESTIONS) {
+                        resolve(chosenQuestions);
+                    }
                 });
             }, { once: true });
         });
@@ -563,7 +571,7 @@ export default class Minigame {
                                     await waitForDOMUpdate();
 
                                     const playerAnimatorImgEle = this.uiEngine.dialogSlotEle.querySelector('.js-player-animator__img');
-                                    winningPlayerIdx = Math.floor(Math.random() * 2);
+                                    winningPlayerIdx = getRandomNumber(0, 2);
 
                                     minigameContentContainerEle.removeAttribute('data-invisible');
 
@@ -919,7 +927,7 @@ export default class Minigame {
             await sleep(100);
 
             const rollOptions = Array.from(this.uiEngine.dialogSlotEle.querySelectorAll('.js-minigame__roll-option'));
-            const rollResult = Math.floor(Math.random() * rollOptions.length);
+            const rollResult = getRandomNumber(0, rollOptions.length);
 
             await UIEngine.spin({
                 values: rollOptions,
@@ -961,7 +969,7 @@ export default class Minigame {
                 await waitForDOMUpdate();
 
                 const playerAnimatorImgEle = this.uiEngine.dialogSlotEle.querySelector('.js-player-animator__img');
-                const winningPlayerIdx = Math.floor(Math.random() * tiedResults.length);
+                const winningPlayerIdx = getRandomNumber(0, tiedResults.length);
 
                 minigameContentContainerEle.removeAttribute('data-invisible');
 
@@ -1043,7 +1051,7 @@ export default class Minigame {
 
         const minigameContentContainerEle = uiEngine.dialogSlotEle.querySelector('.js-modal__content-wrapper');
         const rollOptions = Array.from(uiEngine.dialogSlotEle.querySelectorAll('.js-minigame__roll-option'));
-        const rollResult = Math.floor(Math.random() * rollOptions.length);
+        const rollResult = 2//getRandomNumber(0, rollOptions.length);
 
         await UIEngine.spin({
             values: rollOptions,
@@ -1077,7 +1085,7 @@ export default class Minigame {
             await sleep(500);
 
             const rollOptions = Array.from(uiEngine.dialogSlotEle.querySelectorAll('.js-minigame__roll-option'));
-            const rollResult = 0//Math.floor(Math.random() * rollOptions.length);
+            const rollResult = getRandomNumber(0, rollOptions.length);
             const quizTopic = allQuizTopics[rollResult];
 
             await UIEngine.spin({
