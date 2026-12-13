@@ -80,7 +80,7 @@
     }
 
     .c-card {
-        padding: 2rem 2rem 2.5rem 2rem;
+        padding: var(--padding, 2rem 2rem 2.5rem 2rem);
     }
 
     .c-card__text {
