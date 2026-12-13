@@ -124,6 +124,7 @@
     right: 0;
     bottom: 0;
     background: rgba(0, 0, 0, 0.5);
+    z-index: 1;
 }
 
 .c-minigame__question-bank-container {
@@ -166,6 +167,7 @@
     background-color: transparent;
     width: 100%;
     cursor: pointer;
+    text-align: left;
 
     & > img {
         --img-size: 50px;

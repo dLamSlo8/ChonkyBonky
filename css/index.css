@@ -1561,7 +1561,7 @@ input {
 
 .c-game-details-container {
     position: fixed;
-    width: 100%;
+    width: calc(100% - 3rem);
     height: 100%;
     max-width: 1552px;
     margin: 0 auto;
