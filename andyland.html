@@ -35,9 +35,20 @@
 
                 </ul>
             </div>
-            <div class="flex items-center gap-3 js-game-details" data-hidden>
-                <div class="c-pill">Total Money Raised: $<span class="js-total-money-raised">0</span></div>
-                <div class="c-pill">Rounds until next minigame: <span class="js-rounds-until-minigame"></span></div>
+            <div class="c-game-details-container flex items-center gap-3 js-game-details-container" data-hidden>
+                <div class="c-game-details js-game-details">
+                    <div class="c-pill c-game-detail-pill js-game-detail-pill">Total Money Raised: $<span class="js-total-money-raised">0</span></div>
+                    <div class="c-pill c-game-detail-pill js-game-detail-pill">Rounds until next minigame: <span class="js-rounds-until-minigame"></span></div>
+                </div>
+                <div class="c-game-details-arrow js-game-details-arrow">
+                    <button class="c-game-details-arrow__left js-left" data-hidden>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                    </button>
+                    <button class="c-game-details-arrow__right js-right">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-arrow-right"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                </button>
+            </div>
+
             </div>
         </div>
     </section>

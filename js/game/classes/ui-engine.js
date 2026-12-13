@@ -72,13 +72,8 @@ export default class UIEngine {
 
                         const headerPlayerOrderEle = document.querySelector('.js-header-player-order');
                         const headerPlayerOrderListEle = document.querySelector('[data-section="header"] .js-player-order-list');
-                        const gameDetailsEle = document.querySelector('.js-game-details');
-                        const roundsUntilMinigameEle = document.querySelector('.js-rounds-until-minigame');
-
-                        roundsUntilMinigameEle.textContent = Minigame.ROUND_NUM_PARAMS.start - 1;
 
                         headerPlayerOrderEle.removeAttribute('data-hidden');
-                        gameDetailsEle.removeAttribute('data-hidden');
                         headerPlayerOrderListEle.innerHTML = playerOrder.reduce((acc, val) => `
                             ${acc}${htmlPlayerOrderItem(val.playerName)}
                         `, '');

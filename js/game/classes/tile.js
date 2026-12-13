@@ -55,7 +55,7 @@ export default class Tile {
     }
 
     static #STATUS_IMG_MAP = {
-        vomit: '/img/game/status-effects/vomit.png'
+        vomit: '/img/game/status-effects/Vomit.png'
     };
 
 
@@ -105,6 +105,8 @@ export default class Tile {
 
         const statusesRemoved = [...this._status].filter((statusStr) => !newStatus.has(statusStr));
 
+        console.log(newStatus);
+        console.log(statusesRemoved);
         for (const status of statusesRemoved) {
             const imageEle = this.game.gameBoardEle.querySelector(`image[href="${Tile.#STATUS_IMG_MAP[status]}"][clip-path="url(#tile-${this.num})"]`);
 

@@ -1558,3 +1558,58 @@ input {
     transition: opacity 200ms ease-in-out,
                 visibility 0ms;
 }
+
+.c-game-details-container {
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    max-width: 1552px;
+    margin: 0 auto;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.c-game-details {
+    position: absolute;
+    top: 2rem;
+    right: 0;
+    padding: 1rem 3rem 1rem 1rem;
+    background-color: var(--white);
+    border: 2px solid var(--accent);
+    border-radius: 0.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    overflow: hidden;
+    transform: translateX(0);
+    transition: transform 200ms ease-in-out;
+
+    &[data-moved] {
+        transform: translateX(100%);
+    }
+}
+
+.c-game-details-arrow {
+    position: absolute;
+    top: 2rem;
+    right: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background-color: var(--accent);
+    color:var(--white);
+    width: 36px;
+    height: 106.15px;
+    border-radius: 0.25rem;
+}
+
+.c-game-details-arrow__left,
+.c-game-details-arrow__right {
+    background-color: transparent;
+    border: none;
+    height: 100%;
+    cursor: pointer;
+    pointer-events: auto;
+}
