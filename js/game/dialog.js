@@ -4,7 +4,7 @@
 const dialogSelector = document.querySelector('[data-a11y-dialog]');
 const html = document.documentElement;
 
-const dialog = new A11yDialog(dialogSelector);
+window.dialog = new A11yDialog(dialogSelector);
 
 dialog.on('show', () => {
     html.style.overflowY = 'hidden';
