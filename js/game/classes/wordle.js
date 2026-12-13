@@ -1,4 +1,4 @@
-import { getRandomArrValues, waitForDOMUpdate, sleep } from "../util.js";
+import { getRandomArrValues, waitForDOMUpdate, sleep, getRandomNumber } from "../util.js";
 import { htmlGameResultContent, htmlModal, htmlModalContent, htmlWordle } from '../html-blocks.js';
 import Stopwatch from "./stopwatch.js";
 
@@ -136,7 +136,7 @@ export default class Wordle {
 
     static async getRandomWord() {
         if (Wordle.wordBank) { // Priority is word bank. If fetch failed, use random word API instead.
-            return Wordle.wordBank[Math.floor(Math.random() * Wordle.wordBank.length)];
+            return Wordle.wordBank[getRandomNumber(0, Wordle.wordBank.length)];
         }
 
         let retries = 2;
@@ -412,8 +412,6 @@ export default class Wordle {
             await waitForDOMUpdate();
 
             modalContentWrapperEle.removeAttribute('data-invisible');
-
-            this.uiEngine.game.moneyRaised += this.score;
 
             const continueBtnEle = this.uiEngine.dialogSlotEle.querySelector('.js-game-continue');
 

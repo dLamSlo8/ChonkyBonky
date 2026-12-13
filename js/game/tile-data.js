@@ -1,6 +1,6 @@
 import { textPlayerRollHeader, textPlayerTriggerRollHeader } from "./html-blocks.js";
 import Quiz from './classes/quiz.js';
-import { PLAYER_NAMES } from "./util.js";
+import { getRandomNumber } from "./util.js";
 import Wordle from "./classes/wordle.js";
 
 export const tileEffectMap = {
@@ -62,7 +62,14 @@ export const tileEffectMap = {
                 }
             });
 
-            await quiz.run();
+            await quiz.run(true, {
+                durationMS: 15000,
+                onComplete: async (resolve) => {
+                    if (!quiz.gameEnded) {
+                        resolve(await quiz.endGame(true));
+                    }
+                }
+            });
         }
     },
     "Breaking Bad (Trivia)": {
@@ -96,7 +103,14 @@ export const tileEffectMap = {
                 }
             });
 
-            await quiz.run();
+            await quiz.run(true, {
+                durationMS: 15000,
+                onComplete: async (resolve) => {
+                    if (!quiz.gameEnded) {
+                        resolve(await quiz.endGame(true));
+                    }
+                }
+            });
         }
     },
     "King of the Hill (Trivia)": {
@@ -130,7 +144,14 @@ export const tileEffectMap = {
                 }
             });
 
-            await quiz.run();
+            await quiz.run(true, {
+                durationMS: 15000,
+                onComplete: async (resolve) => {
+                    if (!quiz.gameEnded) {
+                        resolve(await quiz.endGame(true));
+                    }
+                }
+            });
         }
     },
     "Invincible (Trivia)": {
@@ -140,7 +161,11 @@ export const tileEffectMap = {
             cardAlreadyDiscovered: {
                 disappearMS: 8000,
                 resolveMS: 4000
-            }
+            },
+        },
+        fullImageData: {
+            padding: '2rem 2.5rem 3rem 2.5rem',
+            smallPadding: '2rem'
         },
         trigger: async function(player, uiEngine) {
             const quiz = Quiz.init({
@@ -164,7 +189,14 @@ export const tileEffectMap = {
                 }
             });
 
-            await quiz.run();
+            await quiz.run(true, {
+                durationMS: 15000,
+                onComplete: async (resolve) => {
+                    if (!quiz.gameEnded) {
+                        resolve(await quiz.endGame(true));
+                    }
+                }
+            });
         }
     },
     "Aero Pegasus Beyblade": {
@@ -183,7 +215,7 @@ export const tileEffectMap = {
                 subtitle: textPlayerTriggerRollHeader(this),
                 description: this.triggeredRollEffectText,
                 rollFn: () => {
-                    return Math.round(Math.random());
+                    return getRandomNumber(0, 1);
                 },
                 rollValues: [0, 1]
             });

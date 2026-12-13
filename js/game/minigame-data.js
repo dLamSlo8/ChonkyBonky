@@ -10,10 +10,10 @@ export default [
         versusType: 1, // 0 = 1v2 - 1 = 1v1v1
         description: `
             <ul class="c-minigame__description">
-                <li>All players will take part in a 3-question quiz about a random topic, and their scores will be ranked.</li>
-                <li>The quiz is timed, to help prevent a tie (e.g. if 2 players get 2 out of 3 questions correct, but one did it faster, they rank higher.)</li>
+                <li>All players will take part in a 3-question quiz about a random topic, each with a 30-second time limit.</li>
+                <li>Your ranking is determined by your final quiz score, then how much time is left on the clock.</li>
                 <li>In the case of a tie, the rankings will be decided by random roll.</li>
-                <li>The total money earned will increase by $5 for every question answered by the winner of the quiz.</li>
+                <li>The total money earned will increase by $5 for every question answered by the 1st place player.</li>
                 <li>
                     <span>Ranking effects are as follows:</span>
                     <ul>
@@ -25,23 +25,21 @@ export default [
             </ul>
         `,
         sortFn(result1, result2) {
-            return result2.score - result1.score;
             if (result1.score !== result2.score) {
                 return result2.score - result1.score;
             }
             else {
-                return result1.timeMS - result2.timeMS;
+                return result2.timeMS - result1.timeMS;
             }
         },
         checkResultsEqual(result1, result2) {
-            return result1.score === result2.score;
             return result1.score === result2.score && result1.timeMS === result2.timeMS;
         },
         // Runs all steps for the minigame, except the post-game, when rewards are set. Maybe run just returns the results?
         async run({ playerOrder, uiEngine, quizTopic }) {
             const quizQuestions = Quiz.getRandomQuestions({
                 quizTopic,
-                numQuestions: 2
+                numQuestions: 3
             });
 
             const playerQuizzes = playerOrder.map((player) => Quiz.init({
@@ -57,7 +55,14 @@ export default [
             let quizResults = [];
 
             for (const quiz of playerQuizzes) {
-                const scoreTimeObj = await quiz.run(true);
+                const scoreTimeObj = await quiz.run(true, {
+                    durationMS: 30000,
+                    onComplete: async (resolve) => {
+                        if (!quiz.gameEnded) {
+                            resolve(await quiz.endGame(true));
+                        }
+                    }
+                });
 
                 quizResults.push(scoreTimeObj);
             }
@@ -73,7 +78,7 @@ export default [
         description: `
             <ul class="c-minigame__description">
                 <li>Two random players will select 3 questions from the quiz topic's question bank.</li>
-                <li>The remaining player will take the quiz, and their score will be recorded.</li>
+                <li>The remaining player will take the quiz with a 30-second time limit, and their score will be recorded.</li>
                 <li>The total money earned for this game will increase by $5 for every question answered by the quiz-taker.</li>
                 <li>
                     <span>The effects of the quiz-taker's score are as follows:</span>
@@ -95,7 +100,14 @@ export default [
                 manualQuestionArr: minigameInput
             })
             
-            const quizResult = await quiz.run();
+            const quizResult = await quiz.run(true, {
+                durationMS: 30000,
+                onComplete: async (resolve) => {
+                    if (!quiz.gameEnded) {
+                        resolve(await quiz.endGame(true));
+                    }
+                }
+            });
 
             return {
                 ...quizResult,
@@ -196,7 +208,6 @@ export default [
             const minigameResults = await wordle.run(true, false, {
                 durationMS: 90000,
                 onComplete: async (resolve) => {
-                    console.log('completed');
                     if (!wordle.gameEnded) {
                         resolve(await wordle.endGame(false));
                     }

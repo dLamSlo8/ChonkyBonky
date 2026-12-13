@@ -1,6 +1,6 @@
 import { htmlGameResultContent, htmlModalQuiz, htmlModalQuizBaseContent, htmlModalQuizBaseHeader, htmlModalQuizQuestion } from '../html-blocks.js';
 import allQuizData from '../quiz-data/index.js';
-import { waitForDOMUpdate, sleep } from '../util.js';
+import { waitForDOMUpdate, sleep, getRandomNumber } from '../util.js';
 import Stopwatch from './stopwatch.js';
 
 export default class Quiz {
@@ -45,26 +45,85 @@ export default class Quiz {
         this.scoreTriggers = scoreTriggers;
         this.score = 0;
         this.currentQuestionIdx = 0;
+        this.quizStopwatch = null;
+        this.gameEnded = false;
     }
 
-    async run(withStopwatch) {
+    async endGame(timeRanOut) {
+        this.gameEnded = true;
+
+        return new Promise(async (resolve) => {
+            const quizContentContainerEle = this.uiEngine.dialogSlotEle.querySelector('.js-quiz__content');
+
+            quizContentContainerEle.setAttribute('data-invisible', '');
+            await sleep(500);
+            let scorePercentage = this.score / this.questionArr.length * 100;
+            let resultTextType;
+
+            if (scorePercentage < 34) {
+                resultTextType = 'negative';
+            }
+            else if (scorePercentage < 66) {
+                resultTextType = 'neutral';
+            }
+            else {
+                resultTextType = 'positive';
+            }
+            
+            const resultFlavorText = this.resultText[resultTextType][getRandomNumber(0, this.resultText[resultTextType].length)];
+            const formattedStopwatchTime = this.quizStopwatch ? Stopwatch.format(this.quizStopwatch.elapsedMS, true) : null;
+            quizContentContainerEle.innerHTML = htmlGameResultContent({
+                player: this.player,
+                heading: `You answered ${this.score} out of ${this.questionArr.length} questions correctly${formattedStopwatchTime && !timeRanOut ? `, with ${formattedStopwatchTime} remaining` : ''}. ${resultFlavorText ?? ''}`,
+                effectText: this.scoreTriggers?.[this.score].effectText
+            });
+            quizContentContainerEle.removeAttribute('data-invisible');
+
+            const quizTitleEle = this.uiEngine.dialogSlotEle.querySelector('.js-quiz__title');
+
+            quizTitleEle.textContent = 'Result';
+
+            await waitForDOMUpdate();
+
+            const quizResultContinueEle = this.uiEngine.dialogSlotEle.querySelector('.js-game-continue');
+            const thisQuiz = this;
+
+            quizResultContinueEle.addEventListener('click', async (e) => {
+                thisQuiz.uiEngine.dialogAPI.hide('hide-manual');
+                quizContentContainerEle.classList.add('select-none');
+                await sleep(200);
+                await thisQuiz.scoreTriggers?.[thisQuiz.score].trigger(thisQuiz.player, thisQuiz.uiEngine, thisQuiz.uiEngine.game);
+                resolve({
+                    player: thisQuiz.player,
+                    score: thisQuiz.score,
+                    timeMS: this.quizStopwatch ? this.quizStopwatch.elapsedMS : null
+                });
+            }, { once: true });
+        })
+    }
+    
+    async run(withStopwatch, stopwatchCountdownParams) {
         return new Promise(async (resolve) => {
             let isFirstQuestion = true;
 
             this.uiEngine.dialogSlotEle.innerHTML = htmlModalQuiz(htmlModalQuizBaseHeader(this), htmlModalQuizBaseContent(this));
             await waitForDOMUpdate();
             
-            const quizContentContainerEle = this.uiEngine.dialogSlotEle.querySelector('.js-quiz__content');
             const quizQuestionContainerEle = this.uiEngine.dialogSlotEle.querySelector('.js-quiz__question-outer-container');
             const quizNumEle = this.uiEngine.dialogSlotEle.querySelector('.js-quiz-question-num');
             const quizScoreEle = this.uiEngine.dialogSlotEle.querySelector('.js-quiz-score');
             const quizStopwatchEle = this.uiEngine.dialogSlotEle.querySelector('.js-quiz__stopwatch');
-            let quizStopwatch;
 
             if (withStopwatch) {
-                quizStopwatch = new Stopwatch({ timerTextEle: quizStopwatchEle });
+                this.quizStopwatch = new Stopwatch({ 
+                    timerTextEle: quizStopwatchEle,
+                    ...stopwatchCountdownParams,
+                    ...(stopwatchCountdownParams?.onComplete && {
+                        onCompletePromiseToResolve: resolve
+                    })
+                });
                 quizStopwatchEle.removeAttribute('data-invisible');
-                quizStopwatch.start();
+                this.quizStopwatch.start();
             }
 
             while (this.currentQuestionIdx !== this.questionArr.length) {
@@ -94,7 +153,7 @@ export default class Quiz {
 
                         choiceBtns.forEach((ele) => {
                             ele.addEventListener('click', async (e) => {
-                                if (isResolving) {
+                                if (isResolving || this.gameEnded) {
                                     return ;
                                 }
                                 // Check answer
@@ -113,7 +172,7 @@ export default class Quiz {
                                 quizScoreEle.textContent = `Score: ${this.score}`;
 
                                 if (this.currentQuestionIdx === this.questionArr.length && withStopwatch) { // If last one, stop stopwatch.
-                                    quizStopwatch.stop();
+                                    this.quizStopwatch.stop();
                                 }
 
                                 if (isCorrect) {
@@ -133,51 +192,10 @@ export default class Quiz {
                 })();
             }
 
+            if (!this.gameEnded) {
+                resolve(await this.endGame());
+            }
             // Show result screen
-            quizContentContainerEle.setAttribute('data-invisible', '');
-            await sleep(500);
-            let scorePercentage = this.score / this.questionArr.length * 100;
-            let resultTextType;
-
-            if (scorePercentage < 34) {
-                resultTextType = 'negative';
-            }
-            else if (scorePercentage < 66) {
-                resultTextType = 'neutral';
-            }
-            else {
-                resultTextType = 'positive';
-            }
-            
-            const resultFlavorText = this.resultText[resultTextType][Math.floor(Math.random() * this.resultText[resultTextType].length)];
-            const formattedStopwatchTime = withStopwatch ? Stopwatch.format(quizStopwatch.elapsedMS, true) : null;
-            quizContentContainerEle.innerHTML = htmlGameResultContent({
-                player: this.player,
-                heading: `You answered ${this.score} out of ${this.questionArr.length} questions correctly${formattedStopwatchTime ? `, in ${formattedStopwatchTime}` : ''}. ${resultFlavorText ?? ''}`,
-                effectText: this.scoreTriggers?.[this.score].effectText
-            });
-            quizContentContainerEle.removeAttribute('data-invisible');
-
-            const quizTitleEle = this.uiEngine.dialogSlotEle.querySelector('.js-quiz__title');
-
-            quizTitleEle.textContent = 'Result';
-
-            await waitForDOMUpdate();
-
-            const quizResultContinueEle = this.uiEngine.dialogSlotEle.querySelector('.js-game-continue');
-            const thisQuiz = this;
-
-            quizResultContinueEle.addEventListener('click', async (e) => {
-                thisQuiz.uiEngine.dialogAPI.hide('hide-manual');
-                quizContentContainerEle.classList.add('select-none');
-                await sleep(200);
-                await thisQuiz.scoreTriggers?.[thisQuiz.score].trigger(thisQuiz.player, thisQuiz.uiEngine, thisQuiz.uiEngine.game);
-                resolve({
-                    player: thisQuiz.player,
-                    score: thisQuiz.score,
-                    timeMS: quizStopwatch ? quizStopwatch.elapsedMS : null
-                });
-            }, { once: true });
         })
     }
 
@@ -202,12 +220,12 @@ export default class Quiz {
             const count = Math.min(numQuestions, pool.length);
 
             for (let i = 0; i < count; i++) { 
-                const swap = i + Math.floor(Math.random() * (pool.length - i));
+                const swap = getRandomNumber(i, pool.length - i);
                 [pool[i], pool[swap]] = [pool[swap], pool[i]];
 
                 // Randomize choices for the question.
                 for (let j = 0; j < pool[i].choices.length - 1; j++) {
-                    const swap = j + Math.floor(Math.random() * (pool[i].choices.length - j));
+                    const swap = getRandomNumber(j, pool[i].choices.length - j);
                     [pool[i].choices[j], pool[i].choices[swap]] = [pool[i].choices[swap], pool[i].choices[j]];
                 }
             }
@@ -224,7 +242,7 @@ export default class Quiz {
             thumbnailURL: quizData.quizThumbnailURL ?? `/img/game/quizzes/thumbnails/${slug}.png`,
             resultText: quizData.resultText,
             scoreTriggers
-        })
+        });
     }
 
     static getRandomQuestions({
@@ -240,12 +258,12 @@ export default class Quiz {
         const count = Math.min(numQuestions, questionPool.length);
 
         for (let i = 0; i < count; i++) { 
-            const swap = i + Math.floor(Math.random() * (questionPool.length - i));
+            const swap = getRandomNumber(i, questionPool.length - i);
             [questionPool[i], questionPool[swap]] = [questionPool[swap], questionPool[i]];
 
             // Randomize choices for the question.
             for (let j = 0; j < questionPool[i].choices.length - 1; j++) {
-                const swap = j + Math.floor(Math.random() * (questionPool[i].choices.length - j));
+                const swap = getRandomNumber(j, questionPool[i].choices.length - j);
                 [questionPool[i].choices[j], questionPool[i].choices[swap]] = [questionPool[i].choices[swap], questionPool[i].choices[j]];
             }
         }

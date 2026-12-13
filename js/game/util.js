@@ -5,13 +5,13 @@ export const waitForDOMUpdate = () =>
 
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export const getRandomNumber = (minValue, numValues) => {
+export const getRandomNumber = (minValue, numValues, onlyRandomValue) => { // onlyRandomValue is equivalent to returning Math.random()
   const array = new Uint32Array(1);
   
   window.crypto.getRandomValues(array);
 
   const randomFloat = array[0] / (0xFFFFFFFF + 1);
-  return Math.floor(randomFloat * numValues) + minValue;
+  return onlyRandomValue ? randomFloat : Math.floor(randomFloat * numValues) + minValue;
 }
 
 export const getRandomArrValues = (arr, numValues) => {
@@ -19,7 +19,7 @@ export const getRandomArrValues = (arr, numValues) => {
   const count = Math.min(numValues, pool.length);
 
   for (let i = 0; i < count; i++) {
-    const swap = i + Math.floor(Math.random() * (pool.length - i));
+    const swap = getRandomNumber(i, pool.length - i);
 
     [pool[i], pool[swap]] = [pool[swap], pool[i]];
   }
@@ -31,7 +31,7 @@ export const randomizeArr = (arr) => {
   let pool = [...arr];
 
   for (let i = 0; i < pool.length - 1; i++) {
-    const swap = i + Math.floor(Math.random() * (pool.length - i));
+    const swap = getRandomNumber(i, pool.length - i);
 
     [pool[i], pool[swap]] = [pool[swap], pool[i]];
   }
