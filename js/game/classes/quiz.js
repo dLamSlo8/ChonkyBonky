@@ -193,9 +193,9 @@ export default class Quiz {
 
         if (numQuestions) {
             const pool = [...(quizData.questions.map((question, idx) => ({
-            ...question,
-            imageURL: question.imageURL ?? `/img/game/quizzes/${slug}/${idx + 1}.png`
-        })))];
+                ...question,
+                imageURL: question.imageURL ?? `/img/game/quizzes/${slug}/${idx + 1}.png`
+            })))];
             const count = Math.min(numQuestions, pool.length);
 
             for (let i = 0; i < count; i++) { 

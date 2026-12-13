@@ -5,7 +5,7 @@ import { PLAYER_NAMES } from "./util.js";
 export const tileEffectMap = {
     "King of the Hill - Cotton Hill": {
         description: "Break the shins of all other players.",
-        effectImageURL: "/img/game/tiles/effects/broken-shin.png",
+        effectImageURL: "/img/game/status-effects/broken-shin.png",
         effectText: "For the next 2 turns, all other players have their roll range cut to 1-2.",
         animationSpeed: {
             cardAlreadyDiscovered: {
@@ -44,6 +44,108 @@ export const tileEffectMap = {
         trigger: async function(player, uiEngine) {
             const quiz = Quiz.init({
                 topic: 'Umamusume',
+                numQuestions: 1,
+                player,
+                uiEngine,
+                scoreTriggers: {
+                    0: {
+                        effectText: 'Go to jail.',
+                        trigger: async (player, uiEngine, game) => {
+                            await game.sendPlayerToJail(player.name);
+                        }
+                    },
+                    1: {
+                        effectText: 'Move forward 3 tiles.',
+                        trigger: async (player, uiEngine, game) => {
+                            await game.movePlayerNumTiles(player.name, 3);
+                        }
+                    }
+                }
+            });
+
+            await quiz.run();
+        }
+    },
+    "Breaking Bad (Trivia)": {
+        description: "The cartel is here. Answer their questions or go to jail.",
+        effectText: "Answer a Breaking Bad trivia question. If you fail, go to jail. If you pass, move forward 3 tiles.",
+        animationSpeed: {
+            cardAlreadyDiscovered: {
+                disappearMS: 8000,
+                resolveMS: 4000
+            }
+        },
+        trigger: async function(player, uiEngine) {
+            const quiz = Quiz.init({
+                topic: 'Breaking Bad',
+                numQuestions: 1,
+                player,
+                uiEngine,
+                scoreTriggers: {
+                    0: {
+                        effectText: 'Go to jail.',
+                        trigger: async (player, uiEngine, game) => {
+                            await game.sendPlayerToJail(player.name);
+                        }
+                    },
+                    1: {
+                        effectText: 'Move forward 3 tiles.',
+                        trigger: async (player, uiEngine, game) => {
+                            await game.movePlayerNumTiles(player.name, 3);
+                        }
+                    }
+                }
+            });
+
+            await quiz.run();
+        }
+    },
+    "King of the Hill (Trivia)": {
+        description: "Bobby has some questions for you. Answer his questions or go to jail.",
+        effectText: "Answer a King of the Hill trivia question. If you fail, go to jail. If you pass, move forward 3 tiles.",
+        animationSpeed: {
+            cardAlreadyDiscovered: {
+                disappearMS: 8000,
+                resolveMS: 4000
+            }
+        },
+        trigger: async function(player, uiEngine) {
+            const quiz = Quiz.init({
+                topic: 'King Of The Hill',
+                numQuestions: 1,
+                player,
+                uiEngine,
+                scoreTriggers: {
+                    0: {
+                        effectText: 'Go to jail.',
+                        trigger: async (player, uiEngine, game) => {
+                            await game.sendPlayerToJail(player.name);
+                        }
+                    },
+                    1: {
+                        effectText: 'Move forward 3 tiles.',
+                        trigger: async (player, uiEngine, game) => {
+                            await game.movePlayerNumTiles(player.name, 3);
+                        }
+                    }
+                }
+            });
+
+            await quiz.run();
+        }
+    },
+    "Invincible (Trivia)": {
+        description: "The Viltrims have arrived. Answer their questions or go to jail.",
+        effectText: "Answer an Invinsible trivia question. If you fail, di- I mean, go to jail. If you pass, move forward 3 tiles.",
+        animationSpeed: {
+            cardAlreadyDiscovered: {
+                disappearMS: 8000,
+                resolveMS: 4000
+            }
+        },
+        trigger: async function(player, uiEngine) {
+            const quiz = Quiz.init({
+                topic: 'Invincible',
                 numQuestions: 1,
                 player,
                 uiEngine,
@@ -217,6 +319,9 @@ export default [
     "King of the Hill - Cotton Hill",
     "Heroes of the Storm - Lili",
     "Umamusume (Trivia)",
+    "Breaking Bad (Trivia)",
+    "King of the Hill (Trivia)",
+    "Invincible (Trivia)",
     "Andrew Tate",
     "Frieren",
     "Big Mac",
