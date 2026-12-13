@@ -1,16 +1,19 @@
 import Quiz from "./classes/quiz.js";
+import { randomizeArr } from "./util.js";
+import Minigame from "./classes/minigame.js";
+import Wordle from "./classes/wordle.js";
 
 export default [
     {
         visualType: 'Quiz',
         type: 'quiz',
-        versusType: 1, // 1v2 - 1 = 1v1v1
+        versusType: 1, // 0 = 1v2 - 1 = 1v1v1
         description: `
             <ul class="c-minigame__description">
                 <li>All players will take part in a 3-question quiz about a random topic, and their scores will be ranked.</li>
                 <li>The quiz is timed, to help prevent a tie (e.g. if 2 players get 2 out of 3 questions correct, but one did it faster, they rank higher.)</li>
-                <li>In the case of a 2-person tie, the players will compete in rock paper scissors for the edge.</li>
-                <li>In the case of a 3-person tie, it will be decided by a random roll.</li>
+                <li>In the case of a tie, the rankings will be decided by random roll.</li>
+                <li>The total money earned will increase by $5 for every question answered by the winner of the quiz.</li>
                 <li>
                     <span>Ranking effects are as follows:</span>
                     <ul>
@@ -21,67 +24,90 @@ export default [
                 </li>
             </ul>
         `,
+        sortFn(result1, result2) {
+            return result2.score - result1.score;
+            if (result1.score !== result2.score) {
+                return result2.score - result1.score;
+            }
+            else {
+                return result1.timeMS - result2.timeMS;
+            }
+        },
+        checkResultsEqual(result1, result2) {
+            return result1.score === result2.score;
+            return result1.score === result2.score && result1.timeMS === result2.timeMS;
+        },
         // Runs all steps for the minigame, except the post-game, when rewards are set. Maybe run just returns the results?
         async run({ playerOrder, uiEngine, quizTopic }) {
+            const quizQuestions = Quiz.getRandomQuestions({
+                quizTopic,
+                numQuestions: 2
+            });
+
             const playerQuizzes = playerOrder.map((player) => Quiz.init({
                 topic: quizTopic,
                 player,
                 uiEngine,
-                numQuestions: 3
+                manualQuestionArr: randomizeArr(quizQuestions).map((question) => ({
+                    ...question,
+                    choices: randomizeArr(question.choices)
+                }))
             }));
 
-            let scoreTimeArr = [];
+            let quizResults = [];
 
             for (const quiz of playerQuizzes) {
                 const scoreTimeObj = await quiz.run(true);
 
-                scoreTimeArr.push(scoreTimeObj);
+                quizResults.push(scoreTimeObj);
             }
 
-            resolve(scoreTimeArr);
+            return quizResults;
         }
-
     },
     {
         visualType: 'Quiz',
         type: 'quiz',
-        versusType: 0, // 1v2 - 1 = 1v1v1
+        versusType: 0, // 0 = 1v2 - 1 = 1v1v1
+        versusLabels: ['Quiz Taker', 'Quiz Selectors'],
         description: `
             <ul class="c-minigame__description">
-                <li>All players will take part in a 3-question quiz about a random topic, and their scores will be ranked.</li>
-                <li>The quiz is timed, to help prevent a tie (e.g. if 2 players get 2 out of 3 questions correct, but one did it faster, they rank higher.)</li>
-                <li>In the case of a 2-person tie, the players will compete in rock paper scissors for the edge.</li>
-                <li>In the case of a 3-person tie, it will be decided by a random roll.</li>
+                <li>Two random players will select 3 questions from the quiz topic's question bank.</li>
+                <li>The remaining player will take the quiz, and their score will be recorded.</li>
+                <li>The total money earned for this game will increase by $5 for every question answered by the quiz-taker.</li>
                 <li>
-                    <span>Ranking effects are as follows:</span>
+                    <span>The effects of the quiz-taker's score are as follows:</span>
                     <ul>
-                        <li>1st place: Move forward 3 tiles + random reward.</li>
-                        <li>2nd place: Move forwards 2 tiles.</li>
-                        <li>3rd place: Move backwards 2 tiles.</li>
+                        <li>0/3 - Quiz-taker moves back 2 tiles and immediately goes to jail. Other players move forwards 3 tiles, and one of them will get a random reward.</li>
+                        <li>1/3 - Quiz-taker moves back 2 tiles. Other players move forward 2 tiles.</li>
+                        <li>2/3 - Quiz-taker moves forward 2 tiles. Other players move backwards 2 tiles.</li>
+                        <li>3/3 - Quiz-taker moves forwards 3 tiles + random reward. Other players move backwards 3 tiles.</li>
                     </ul>
                 </li>
             </ul>
         `,
         // Runs all steps for the minigame, except the post-game, when rewards are set. Maybe run just returns the results?
-        async run({ playerOrder, uiEngine, quizTopic }) {
-            const playerQuizzes = playerOrder.map((player) => Quiz.init({
+        async run({ player, uiEngine, quizTopic, minigameInput }) {
+            const quiz = Quiz.init({
                 topic: quizTopic,
                 player,
                 uiEngine,
-                numQuestions: 3
-            }));
+                manualQuestionArr: minigameInput
+            })
+            
+            const quizResult = await quiz.run();
 
-            let scoreTimeArr = [];
-
-            for (const quiz of playerQuizzes) {
-                const scoreTimeObj = await quiz.run(true);
-
-                scoreTimeArr.push(scoreTimeObj);
-            }
-
-            resolve(scoreTimeArr);
-        }
-
+            return {
+                ...quizResult,
+                rewardWinner: null,
+                ...(quizResult.score === 0 && {
+                    rewardWinner: 2
+                }),
+                ...(quizResult.score === 3 && {
+                    rewardWinner: 1
+                })
+            };
+        },
     },
     {
         visualType: 'Wordle',
@@ -89,10 +115,12 @@ export default [
         versusType: 1, // 1v2 - 1 = 1v1v1
         description: `
             <ul class="c-minigame__description">
-                <li>All players will take part in a 3-question quiz about a random topic, and their scores will be ranked.</li>
-                <li>The quiz is timed, to help prevent a tie (e.g. if 2 players get 2 out of 3 questions correct, but one did it faster, they rank higher.)</li>
-                <li>In the case of a 2-person tie, the players will compete in rock paper scissors for the edge.</li>
-                <li>In the case of a 3-person tie, it will be decided by a random roll.</li>
+                <li>All players will take part in Wordle with the same word. Your ranking is determined by your final game score, then the amount of turns used to reach that score, and finally, the time you spent in the game.</li>
+                <li>Each word you guess will be given a score, from 0-10. For every letter in the correct position, you get 2 points, and incorrect, 1.</li>
+                <li>Your overall score for the game is determined by your best guess.</li>
+                <li>You may click the "Forfeit" button to leave the game early, and your score will be determined by your best guess until that point.</li>
+                <li>In the case of a tie, the rankings will be decided by random roll.</li>
+                <li>The total money earned will increase by $2 for every point earned by the winner.</li>
                 <li>
                     <span>Ranking effects are as follows:</span>
                     <ul>
@@ -103,25 +131,109 @@ export default [
                 </li>
             </ul>
         `,
-        // Runs all steps for the minigame, except the post-game, when rewards are set. Maybe run just returns the results?
-        async run({ playerOrder, uiEngine, quizTopic }) {
-            const playerQuizzes = playerOrder.map((player) => Quiz.init({
-                topic: quizTopic,
+        async run({ playerOrder, uiEngine }) {
+            const playerWordles = playerOrder.map((player) => new Wordle({
                 player,
-                uiEngine,
-                numQuestions: 3
+                targetWord: uiEngine.game.fetchedRandomWord,
+                uiEngine
             }));
 
-            let scoreTimeArr = [];
+            let minigameResults = [];
 
-            for (const quiz of playerQuizzes) {
-                const scoreTimeObj = await quiz.run(true);
+            for (const wordle of playerWordles) {
+                const result = await wordle.run(true, true);
 
-                scoreTimeArr.push(scoreTimeObj);
+                minigameResults.push(result);
             }
 
-            resolve(scoreTimeArr);
-        }
+            return minigameResults;
+        },
+        sortFn(result1, result2) {
+            if (result1.score !== result2.score) {
+                return result2.score - result1.score;
+            }
+            else if (result1.turns !== result2.turns) {
+                return result1.turns - result2.turns;
+            }
+            else {
+                return result1.timeMS - result2.timeMS;
+            }
+        },
+        checkResultsEqual(result1, result2) {
+            return result1.score === result2.score && result1.turns === result2.turns && result1.timeMS === result2.timeMS;
+        },
+    },
+    {
+        visualType: 'Wordle',
+        type: 'wordle',
+        versusType: 0, // 1v2 - 1 = 1v1v1
+        versusLabels: ['Wordle Player', 'Word Choosers'],
+        description: `
+            <ul class="c-minigame__description">
+                <li>Two random players will choose a valid 5-letter English word.</li>
+                <li>The remaining player will play Wordle with the chosen word, and a 90-second time limit, and get a score at the end.</li>
+                <li>Each word you guess will be given a score, from 0-10. For every letter in the correct position, you get 2 points, and incorrect, 1.</li>
+                <li>Your overall score for the game is determined by your best guess.</li>
+                <li>The total money earned will increase by $2 for every point earned by the Wordle player.</li>
+                <li>
+                    <span>The effects of the Wordle player's score are as follows:</span>
+                    <ul>
+                        <li>0-4 - Wordle player moves back 2 tiles and immediately goes to jail. Other players move forwards 3 tiles, and one of them will get a random reward.</li>
+                        <li>5-9 - Wordle player moves forward 2 tiles. Other players move backwards 2 tiles.</li>
+                        <li>10  - Wordle player moves forwards 3 tiles + random reward. Other players move backwards 3 tiles.</li>
+                    </ul>
+                </li>
+            </ul>
+        `,
+        async run({ player, uiEngine, minigameInput }) {
+            const wordle = new Wordle({
+                player,
+                targetWord: minigameInput,
+                uiEngine,
+                spoilWord: true
+            });
 
+            const minigameResults = await wordle.run(true, false, {
+                durationMS: 90000,
+                onComplete: async (resolve) => {
+                    console.log('completed');
+                    if (!wordle.gameEnded) {
+                        resolve(await wordle.endGame(false));
+                    }
+                }
+            });
+
+            return {
+                ...minigameResults,
+                rewardWinner: null,
+                ...(minigameResults.score >= 0 && minigameResults.score <= 4 && {
+                    rewardWinner: 2
+                }),
+                ...(minigameResults.score === 10 && {
+                    rewardWinner: 1
+                })
+            };
+        },
+        getScoreMove(score) {
+            if (score >= 0 && score <= 4) {
+                return {
+                    oneP: -2,
+                    twoP: 3
+                }
+            }
+            else if (score >= 5 && score <= 9) {
+                return {
+                    oneP: 2,
+                    twoP: -2
+                }
+            }
+            else {
+                return {
+                    oneP: 3,
+                    twoP: -3
+                }
+            }
+
+        }
     }
 ]

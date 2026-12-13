@@ -5,6 +5,42 @@ export const waitForDOMUpdate = () =>
 
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+export const getRandomNumber = (minValue, numValues) => {
+  const array = new Uint32Array(1);
+  
+  window.crypto.getRandomValues(array);
+
+  const randomFloat = array[0] / (0xFFFFFFFF + 1);
+  return Math.floor(randomFloat * numValues) + minValue;
+}
+
+export const getRandomArrValues = (arr, numValues) => {
+  let pool = [...arr];
+  const count = Math.min(numValues, pool.length);
+
+  for (let i = 0; i < count; i++) {
+    const swap = i + Math.floor(Math.random() * (pool.length - i));
+
+    [pool[i], pool[swap]] = [pool[swap], pool[i]];
+  }
+
+  return pool.slice(0, count);
+};
+
+export const randomizeArr = (arr) => {
+  let pool = [...arr];
+
+  for (let i = 0; i < pool.length - 1; i++) {
+    const swap = i + Math.floor(Math.random() * (pool.length - i));
+
+    [pool[i], pool[swap]] = [pool[swap], pool[i]];
+  }
+
+  return pool;
+}
+
+export const getPlayerImgURL = (playerName) => `/img/game/${playerName.toLowerCase()}-piece.png`;
+
 // Path length at which the player on the tile would be centered. (index 0 = tile 1, index 1 = tile 2, etc.)
 export const tileLengthArr = [
   42, 125, 208, 292, 375, 458, 543, 625, 708, 792, 874, 958, 
@@ -26,7 +62,7 @@ export const TURNS_IN_JAIL = 3;
 
 export const LEAVE_JAIL_ROLL_RESULTS = [6, 7, 67];
 
-export const NUM_TILES = 67;
+export const NUM_TILES = 65; // Start and finish tiles will be added in Game.init().
 
 export const DEFAULT_MIN_ROLL = 1;
 
@@ -39,3 +75,5 @@ export const TILE_IMG_PATH = '/img/game/tiles/';
 export const TILE_FULL_IMG_PATH = '/img/game/tiles/full/';
 
 export const ROLL_RESULT_CALC_TRANSITION_MS = 750;
+
+export const ROLL_CHANCE_67 = 0.005;

@@ -101,6 +101,12 @@ img {
     background-color: var(--btn-bg-active);
 }
 
+.c-btn[data-disabled] {
+    opacity: 0.5;
+    user-select: none;
+    cursor: not-allowed;
+}
+
 .c-btn[data-variant*="centered"] {
     position: relative;
     left: 50%;
@@ -789,6 +795,7 @@ input {
 .c-dialog-container[aria-hidden='true'] {
    visibility: hidden;
    opacity: 0;
+   user-select: none;
    transition: opacity 200ms linear,
                visibility 200ms;
 }
@@ -1016,9 +1023,17 @@ input {
 }
 
 .c-game-board {
-    width: 1552px;
+    width: 100%;
     height: auto;
     background: url(/img/yale.png) center / cover no-repeat;
+
+    @media (orientation: landscape) and (height < 450px) {
+        width: 1300px;
+    }
+
+    @media (width <= 1300px) {
+        width: 1300px;
+    }
 }
 
 .c-player {
@@ -1074,14 +1089,6 @@ input {
                 visibility 0ms;
 }
 
-.text-white {
-    color: var(--white);
-}
-
-.text-black {
-    color: var(--black);
-}
-
 .c-initial-roll__header {
     padding: 2.5rem;
     background: var(--accent);
@@ -1106,7 +1113,7 @@ input {
     display: flex;
     border: 2px solid var(--accent);
     border-radius: 0.5rem;
-    padding: 1rem;
+    padding: 0.5rem;
     margin-top: 0.5rem;
     min-height: 50px;
     gap: 1.5rem;
@@ -1162,11 +1169,16 @@ input {
 }
 
 .c-player-roll__header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
     padding: 2.5rem;
     background: var(--accent);
     text-align: center;
     border-radius: 0.5rem 0.5rem 0 0;
 }
+
 .c-player-order-item {
     display: flex;
     align-items: center;
@@ -1175,10 +1187,13 @@ input {
     padding: 0.75rem;
     border: 1px solid var(--bg-color);
     border-radius: 0.5rem;
-}
+    transition: border-color 150ms ease-in-out,
+                background-color 150ms ease-in-out;
 
-.c-player-order-item[data-active] {
-    border: 1px solid var(--white);
+    &[data-active] {
+        border: 1px solid var(--white);
+        background-color: var(--white);
+    }
 }
 
 .flex-1 {
@@ -1431,14 +1446,113 @@ input {
     background-color: var(--accent);
 }
 
-.c-modal__header {
-    padding: 2.5rem;
-    background: var(--accent);
-    text-align: center;
-    border-radius: 1rem 1rem 0 0;
+.c-visible {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 200ms ease-in-out,
+                visibility 0ms;
 }
 
-.c-visible {
+.c-error-block {
+    padding: 0.75rem 1.25rem;
+    background-color: rgb(190, 146, 146);
+    border: 2px solid #FF0000;
+    border-radius: 0.25rem;
+    text-align: center;
+    max-width: 300px;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px);
+
+    & > * + * {
+        margin-top: 0.25rem;
+    }
+
+    &[data-animated] {
+        animation: 4s ease-in-out error-block;
+    }
+
+    &[data-noexist] {
+        animation: 0.4s ease-in-out shiver;
+    }
+}
+
+@keyframes error-block {
+    10% {
+        opacity: 1;
+        transform: translateY(0px);
+    }
+
+    90% {
+        opacity: 1;
+        transform: translateY(0px);
+    }
+
+    100% {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}
+
+@keyframes shiver {
+    20% {
+        transform: translateX(5px);
+    }
+
+    40% {
+        transform: translateX(-5px);
+    }
+
+    60% {
+        transform: translateX(5px);
+    }
+
+    80% {
+        transform: translateX(-5px);
+    }
+
+    100% {
+        transform: translateX(0px);
+    }
+}
+
+.c-game-result-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1.5rem;
+}
+
+.c-game-result-section__header {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 1.5rem;
+    height: 300px;
+
+    & .c-player-img {
+        --default-player-size: 80px;
+    }
+}
+
+.c-game-result-section__heading {
+    color: var(--black);
+    font-size: 1.75rem;
+    text-align: center;
+}
+
+.c-game-result-section__effect {
+    color: var(--accent);
+    font-size: 1.25rem;
+}
+
+.c-stopwatch {
+    font-variant-numeric: tabular-nums;
+    font-size: 1.25rem;
+    width: 7ch;
+    color: var(--black);
     visibility: visible;
     opacity: 1;
     transition: opacity 200ms ease-in-out,

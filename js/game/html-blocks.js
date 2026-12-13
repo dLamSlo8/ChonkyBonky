@@ -1,6 +1,6 @@
-// Initial Roll
-
-import { PLAYER_NAMES, TILE_FULL_IMG_PATH, TILE_IMG_PATH } from "./util.js";
+import Stopwatch from "./classes/stopwatch.js";
+import Wordle from "./classes/wordle.js";
+import { PLAYER_NAMES } from "./util.js";
 
 export const htmlInitialRollBase = () => `
     <div class="c-initial-roll bg-white">
@@ -62,12 +62,14 @@ export const htmlTileImg = (imageURL, tileNum, {
     />
 `;
 
-export const htmlCard = (tile) => `
+export const htmlCard = (tile, withSmallPadding) => `
     <div 
     class="c-card js-card" 
     style="--card-bg: url('${tile.fullImageURL}'); 
         ${tile.fullImageData?.aspectRatio ? `--aspect-ratio: ${tile.fullImageData.aspectRatio};` : ''}
-        ${tile.fullImageData?.padding ? `--padding: ${tile.fullImageData.padding};` : ''}">
+        ${withSmallPadding && tile.fullImageData ? 
+            ((tile.fullImageData.smallPadding ?? tile.fullImageData.padding) ? `--padding: ${tile.fullImageData.smallPadding ?? tile.fullImageData.padding};` : '')
+            : (tile.fullImageData?.padding ? `--padding: ${tile.fullImageData.padding};` : '')}">
         <div class="c-card__text">
             <h2>${tile.name}</h2>
             <p>${tile.description}</p>
@@ -91,53 +93,191 @@ export const htmlModalCardDiscovered = (tile) => `
     </div>
 `;
 
-export const htmlMinigame = (htmlContent) => `
-    <div class="c-minigame">
-        <header class="c-minigame__header c-modal__header">
-            <h2>Minigame Round</h2>
+export const htmlModal = ({
+    title,
+    htmlContent
+}) => `
+    <div class="c-modal">
+        <header class="c-modal__header">
+            <h2>${title}</h2>
         </header>
-        <div class="c-minigame__content c-visible js-minigame__content">
+        <div class="c-visible js-modal__content-wrapper">
             ${htmlContent}
         </div>
     </div>
 `;
 
-export const htmlMinigameRollContent = (minigameItems) => `
-    <div class="c-minigame__roll-section">
-        <h3 class="c-minigame__roll-header">Rolling for Minigame</h3>
-        <ul class="c-minigame__roll-container">${
-            minigameItems.map((minigame) => `
-                <li class="c-minigame__roll-option js-minigame__roll-option">${minigame.visualType} - ${minigame.versusType === 1 ? '1v1v1' : '2v1'}</li>
-            `).join('')
-        }</ul>
+export const htmlMinigameRollContent = (minigameItems, wordleError) => `
+    ${wordleError ? htmlWordError(wordleError) : ''}
+    <ul class="c-minigame__roll-container">${
+        minigameItems.map((minigame, idx) => `
+            <li class="c-minigame__roll-option js-minigame__roll-option" data-idx="${idx}">${minigame.visualType} - ${minigame.versusType === 1 ? '1v1v1' : '1v2'}</li>
+        `).join('')
+    }</ul>
+`;
+
+export const htmlMinigameRollRewardsContent = (rewardItems) => `
+    <ul class="c-minigame__roll-container">${
+        rewardItems.map((reward, idx) => `
+            <li class="c-minigame__roll-option js-minigame__roll-option" data-idx="${idx}">${reward.text}</li>
+        `).join('')
+    }</ul>
+`;
+
+export const htmlModalContent = (htmlContent) => `
+    <div class="c-modal__content-section">
+        <div class="c-modal__content-container">
+            ${htmlContent}
+        </div>
+    </div>
+`;
+
+export const htmlModalContentWithHeader = (header, htmlContent) => `
+    <div class="c-modal__content-section">
+        <h3 class="c-modal__content-header js-modal__content-header">${header}</h3>
+        <div class="c-modal__content-container">
+            ${htmlContent}
+        </div>
     </div>
 `;
 
 export const htmlMinigameQuizRollContent = (quizTopics) => `
-    <div class="c-minigame__quiz-roll-section">
-        <h3 class="c-minigame__roll-header">Rolling for Quiz Topic</h3>
-        <ul class="c-minigame__quiz-roll-container">${
-            quizTopics.map((topic) => `
-                <li class="c-minigame__roll-option js-minigame__roll-option">${topic}</li>
-            `).join('')
-        }</ul>
+    <ul class="c-minigame__quiz-roll-container">${
+        quizTopics.map((topic, idx) => `
+            <li class="c-minigame__roll-option js-minigame__roll-option" data-idx="${idx}">${topic}</li>
+        `).join('')
+    }</ul>
+`;
+
+export const htmlMinigameDescription1v1v1WithPlayerOrder = (htmlDescription, visualType, players) => `
+    ${htmlDescription}
+    <div class="flex flex-col items-center gap-2">
+        <h4 class="text-black">${visualType} Order</h4>
+        <ul class="flex items-center gap-3">
+            ${players.map((player) => `
+                <li><img class="c-player-img" src="${player.imageURL}" /></li>
+            `).join('')}
+        </ul>
     </div>
 `;
 
-export const htmlMinigameDescriptionContent = ({
+export const htmlMinigameDescription1v1v1Content = ({
     minigameData,
     quizTopic,
+    htmlContent,
     buttonText
 }) => `
-    <div class="c-minigame__description-section">
-        <h3 class="c-minigame__roll-header">Details</h3>
-        <div class="c-minigame__description-status">
+    <div class="c-minigame__description-status">
+        <span class="c-pill">Type: ${minigameData.visualType}</span>
+        ${quizTopic ? `<span class="c-pill">Quiz Topic: ${quizTopic}</span>` : ''}
+        <span class="c-pill">Versus: ${minigameData.versusType === 1 ? '1v1v1' : '2v1'}</span>
+    </div>
+    ${htmlContent ?? minigameData.description}
+    <button class="c-btn js-minigame__start" data-variant="active">${buttonText ?? 'Start Game'}</button>
+`;
+
+export const htmlMinigameDescription1v2Content = ({
+    minigameData,
+    quizTopic,
+    htmlContent,
+    buttonText,
+    oneP,
+    twoP
+}) => `
+    <div class="flex flex-col items-center gap-3">
+        <div class="flex items-center gap-3">
             <span class="c-pill">Type: ${minigameData.visualType}</span>
             ${quizTopic ? `<span class="c-pill">Quiz Topic: ${quizTopic}</span>` : ''}
             <span class="c-pill">Versus: ${minigameData.versusType === 1 ? '1v1v1' : '2v1'}</span>
         </div>
-        ${minigameData.description}
-        <button class="c-btn js-minigame__start" data-variant="active">${buttonText ?? 'Start Game'}</button>
+        <div class="flex items-center gap-3">
+            <div class="flex flex-col items-center gap-3">
+                <span class="c-pill">${minigameData.versusLabels[0]}</span>
+                <img class="c-player-img" src="/img/game/${oneP.name.toLowerCase()}-piece.png" alt="" />
+            </div>
+            <div class="flex flex-col items-center gap-3">
+                <span class="c-pill">${minigameData.versusLabels[1]}</span>
+                <div class="flex items-center gap-3">
+                    <img class="c-player-img" src="/img/game/${twoP[0].name.toLowerCase()}-piece.png" alt="" />
+                    <img class="c-player-img" src="/img/game/${twoP[1].name.toLowerCase()}-piece.png" alt="" />
+                </div>
+            </div>
+        </div>
+    </div>
+    ${htmlContent ?? minigameData.description}
+    <button class="c-btn js-minigame__start" data-variant="active">${buttonText ?? 'Start Game'}</button>
+`;
+
+export const htmlMinigameChooseQuizQuestionsContent = (questionArr) => `
+    <div class="c-minigame__question-bank-container">
+        <ul class="c-minigame__question-bank">
+            ${
+                questionArr.map((question, idx) => `
+                    <li>
+                        <button class="c-minigame__question js-minigame__question" data-idx="${idx}">
+                            ${question.imageURL ? `<img src="${question.imageURL}" />` : ''}
+                            <span>${question.question}</span>
+                        </button>
+                    </li>
+                `).join('')
+            }
+        </ul>
+    </div>
+    <button class="c-btn js-btn__continue" data-variant="active" data-disabled>Start Quiz</button>
+`;
+
+export const htmlMinigame1v1v1ResultsContent = (minigameResults, buttonText, withEffectText, minigameType) => `
+    <ul class="c-minigame__results-list">
+        ${minigameResults.map(({ player, turns, score, timeMS, effectText, rank }) => `
+            <li class="c-minigame__results-item">
+                <span class="c-minigame__results-item-rank">${rank}.</span>
+                <div class="flex flex-col space-y-2">
+                    <div class="flex items-center space-x-2">
+                        <img class="c-player-img" src="/img/game/${player.name.toLowerCase()}-piece.png" alt="" />
+                        <div class="c-minigame__results-item-content">
+                            <span><strong class="text-black">Score:</strong> ${score}</span>
+                            ${minigameType === 'wordle' ? `<span><strong class="text-black">Turns:</strong> ${turns}</span>` : ''}
+                            <span><strong class="text-black">Time:</strong> ${Stopwatch.format(timeMS, true)}</span>
+                        </div>
+                    </div>
+                    ${withEffectText && effectText ? `<span class="text-accent"><strong class="text-accent">Effect:</strong> ${effectText}</span>` : ''}
+                </div>
+            </li>
+        `).join('')}
+    </ul>
+    <button class="c-btn js-btn__minigame-result" data-variant="active">${buttonText}</button>
+`;
+
+export const htmlMinigame1v2ResultsContent = ({ minigameResult, buttonText, oneP, twoP, effectTextMap, versusLabels }) => `
+    <div class="flex flex-col items-center gap-6">
+        <div class="flex flex-col items-start gap-4">
+            <div class="flex flex-col items-start gap-3">
+                <span class="c-pill">${versusLabels[0]}</span>
+                <div class="flex items-center gap-3">
+                    <img class="c-player-img" src="${oneP.imageURL}" />
+                    <div class="flex flex-col items-start gap-2">
+                        <span class="text-black"><strong class="text-black">Score:</strong> ${minigameResult.score}</span>
+                        <span class="text-black"><strong class="text-black">Effect:</strong> ${effectTextMap[oneP.name]}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="flex flex-col items-start gap-3">
+                <span class="c-pill">${versusLabels[1]}</span>
+                ${twoP.map((player) => `
+                    <div class="flex items-center gap-3">
+                        <img class="c-player-img" src="${player.imageURL}" />
+                        <span class="text-black"><strong class="text-black">Effect:</strong> ${effectTextMap[player.name]}</span>
+                    </div>
+                `).join('')}
+            </div>
+        </div>
+        <button class="c-btn js-btn__minigame-result" data-variant="active">${buttonText}</button>
+    </div>
+`;
+
+export const htmlPlayerAnimator = () => `
+    <div class="c-number-animator">
+        <img class="c-player-img js-player-animator__img" />
     </div>
 `;
 
@@ -154,17 +294,24 @@ export const htmlModalQuiz = (htmlTitleContainer, htmlContent) => `
 `;
 
 export const htmlModalQuizResultContent = (quiz, resultFlavorText, stopwatchTime) => `
-    <div class="c-quiz__result-section">
+    <div class="c-game-result-section">
         <div class="c-quiz__result-header-section">
             <img class="c-player-img" src="/img/game/${quiz.player.name.toLowerCase()}-piece.png" alt="${quiz.player.name} piece" />
             <h3 class="c-quiz__result-header">You answered ${quiz.score} out of ${quiz.questionArr.length} questions correctly${stopwatchTime ? `, in ${stopwatchTime}` : ''}. ${resultFlavorText ?? ''}</h3>
         </div>
         ${
             quiz.scoreTriggers?.[quiz.score] ? `
-                <p class="c-quiz__result-effect">Effect: ${quiz.scoreTriggers[quiz.score].effectText}</p>
+                <p class="c-quiz__result-effect"><strong>Effect:</strong> ${quiz.scoreTriggers[quiz.score].effectText}</p>
             ` : ''
         }
         <button class="c-btn js-quiz__continue" data-variant="active">Continue</button>
+    </div>
+`;
+
+export const htmlWordError = (error) => `
+    <div class="c-error-block">
+        <p class="text-black font-bold">Wordle Temporarily Unavailable</p>
+        <p class="text-black text-sm">${error}</p>
     </div>
 `;
 
@@ -181,7 +328,7 @@ export const htmlModalQuizBaseContent = (quiz) => `
             <img class="c-player-img" src="/img/game/${quiz.player.name.toLowerCase()}-piece.png" alt="${quiz.player.name} piece" />
             <span class="c-pill js-quiz-question-num">Question ${quiz.currentQuestionIdx + 1} of ${quiz.questionArr.length}</span>
             <span class="c-pill js-quiz-score">Score: ${quiz.score}</span>
-            <div class="c-quiz__stopwatch js-quiz__stopwatch" data-invisible></div>
+            <div class="c-stopwatch ml-auto js-quiz__stopwatch" data-invisible></div>
         </div>
         <div class="c-quiz__question-outer-container js-quiz__question-outer-container">
 
@@ -247,8 +394,8 @@ export const htmlPlayerStateTooltip = ({
             <span>: ${tileCountMap[tileName].count}</span>
         </li>
     `).join('')}
-    ${rollBuff ? `<li class="c-player-state"><img src="/img/game/DiceUp.png" alt="Dice up icon" /><span>: ${rollBuff}</span></li>` : ''}
-    ${rollDebuff ? `<li class="c-player-state"><img src="/img/game/DiceDown.png" alt="Dice down icon" /><span>: ${rollDebuff}</span></li>` : ''}
+    ${rollBuff ? `<li class="c-player-state"><img src="/img/game/dice-up.png" alt="Dice up icon" /><span>: ${rollBuff}</span></li>` : ''}
+    ${rollDebuff ? `<li class="c-player-state"><img src="/img/game/dice-down.png" alt="Dice down icon" /><span>: ${rollDebuff}</span></li>` : ''}
 `;
 
 export const htmlPlayerRollState = ({
@@ -261,45 +408,143 @@ export const htmlPlayerRollState = ({
     ${rollBuff ? `
         <li class="c-player-roll-tiles-wrapper">
             <div class="flex items-center w-max space-x-3">
-                <img src="/img/game/DiceUp.png" alt="Dice up icon" /><span>: ${rollBuff}</span>
+                <img src="/img/game/dice-up.png" alt="Dice up icon" /><span>: ${rollBuff}</span>
             </div>
-            <ul class="c-player-roll-tiles">
-                ${buffTiles.map((tile) => (`
-                    <li class="c-player-roll-tile-tooltip-wrapper">
-                        <div class="c-player-roll-tile-tooltip">
-                            <h3>${tile.name}</h3>
-                            <p>${tile.effectText}</p>
-                        </div>
-                        <img src="${tile.effectImageURL ?? tile.imageURL}" alt="${tile.name}" />
-                    </li>
-                `)).join('')}
-            </ul>
+            ${buffTiles ? `
+                <ul class="c-player-roll-tiles">
+                    ${buffTiles.map((tile) => (`
+                        <li class="c-player-roll-tile-tooltip-wrapper">
+                            <div class="c-player-roll-tile-tooltip">
+                                <h3>${tile.name}</h3>
+                                <p>${tile.effectText}</p>
+                            </div>
+                            <img src="${tile.effectImageURL ?? tile.imageURL}" alt="${tile.name}" />
+                        </li>
+                    `)).join('')}
+                </ul>
+            ` : ''}
         </li>` : 
         ''
     }
     ${rollDebuff ? `
         <li class="c-player-roll-tiles-wrapper">
             <div class="flex items-center w-max space-x-3">
-                <img src="/img/game/DiceDown.png" alt="Dice down icon" /><span>: ${rollDebuff}</span>
+                <img src="/img/game/dice-down.png" alt="Dice down icon" /><span>: ${rollDebuff}</span>
             </div>
-            <ul class="c-player-roll-tiles">
-                ${debuffTiles.map((tile) => (`
-                    <li class="c-player-roll-tile-tooltip-wrapper">
-                        <div class="c-player-roll-tile-tooltip">
-                            <h3>${tile.name}</h3>
-                            <p>${tile.effectText}</p>
-                        </div>
-                        <img src="${tile.effectImageURL ?? tile.imageURL}" alt="${tile.name}" />
-                    </li>
-                `)).join('')}
-            </ul>
+            ${debuffTiles ? `
+                <ul class="c-player-roll-tiles">
+                    ${debuffTiles.map((tile) => (`
+                        <li class="c-player-roll-tile-tooltip-wrapper">
+                            <div class="c-player-roll-tile-tooltip">
+                                <h3>${tile.name}</h3>
+                                <p>${tile.effectText}</p>
+                            </div>
+                            <img src="${tile.effectImageURL ?? tile.imageURL}" alt="${tile.name}" />
+                        </li>
+                    `)).join('')}
+                </ul>
+            ` : ''}
         </li>` : 
         ''
     }
     </ul>
 `;
 
-export const htmlPlayerTileConsume = (tile) => `<img class="c-player__tile-to-consume js-player__tile-to-consume" src="${tile.effectImageURL ?? tile.imageURL}" alt="${tile.name}" />`;
+export const htmlPlayerTileConsume = (url) => `<img class="c-player__tile-to-consume js-player__tile-to-consume" src="${url}" alt="" />`;
+
+export const htmlWordle = (player, score, withEndEarly) => `
+    <div class="c-wordle js-wordle">
+        <div class="c-wordle__status">
+            <img class="c-player-img" src="${player.imageURL}" />
+            <span class="c-pill"><strong>Score:</strong> <span class="js-wordle__score">${score}</span></span>
+            <div class="c-stopwatch ml-auto js-stopwatch" data-invisible></div>
+        </div>
+        <div class="c-wordle-game-board">
+            ${Array(Wordle.MAX_STORED_WORDS).fill(null).map((_, idx) => `
+                <div class="c-wordle-game-board__row js-wordle-game-board__row" data-idx="${idx}">
+                    ${Array(Wordle.WORD_LENGTH).fill(null).map((_, idx) => 
+                        `<div class="c-wordle-game-board__tile js-wordle-game-board__tile" data-idx="${idx}"></div>`
+                    ).join('')}
+                </div>
+            `).join('')}
+        </div>
+        <div class="c-wordle-keyboard">
+            <div class="c-wordle-keyboard__row">
+                ${['q','w','e','r','t','y','u','i','o','p'].map((letter) => `
+                    <div class="c-wordle-keyboard__letter js-wordle-keyboard__letter" data-letter="${letter}">${letter}</div>    
+                `).join('')}
+            </div>
+            <div class="c-wordle-keyboard__row">
+                <div class="c-wordle-keyboard__spacer"></div>
+                ${['a','s','d','f','g','h','j','k','l'].map((letter) => `
+                    <div class="c-wordle-keyboard__letter js-wordle-keyboard__letter" data-letter="${letter}">${letter}</div>    
+                `).join('')}
+                <div class="c-wordle-keyboard__spacer"></div>
+            </div>
+            <div class="c-wordle-keyboard__row">
+                <div class="c-wordle-keyboard__enter js-wordle-keyboard__enter">enter</div>
+                ${['z','x','c','v','b','n','m'].map((letter) => `
+                    <div class="c-wordle-keyboard__letter js-wordle-keyboard__letter" data-letter="${letter}">${letter}</div>    
+                `).join('')}
+                <div class="c-wordle-keyboard__back js-wordle-keyboard__back">back</div>
+            </div>
+        </div>
+        ${withEndEarly ? `<button class="c-btn js-wordle__end-early" data-variant="active" data-disabled>Forfeit</button>` : ''}
+    </div>
+`;
+
+export const htmlMinigameChooseWordContent = () => `
+    <div class="flex flex-col items-center gap-3">
+        <div class="c-choose-word-container">
+            <div class="c-wordle-game-board__row js-wordle-game-board__row">
+                ${Array(Wordle.WORD_LENGTH).fill(null).map((_, idx) => 
+                    `<div class="c-choose-word__tile c-wordle-game-board__tile js-choose-word__tile" data-idx="${idx}"></div>`
+                ).join('')}
+            </div>
+        </div>
+        <div class="c-wordle-keyboard">
+            <div class="c-wordle-keyboard__row">
+                ${['q','w','e','r','t','y','u','i','o','p'].map((letter) => `
+                    <div class="c-wordle-keyboard__letter js-wordle-keyboard__letter" data-letter="${letter}">${letter}</div>    
+                `).join('')}
+            </div>
+            <div class="c-wordle-keyboard__row">
+                <div class="c-wordle-keyboard__spacer"></div>
+                ${['a','s','d','f','g','h','j','k','l'].map((letter) => `
+                    <div class="c-wordle-keyboard__letter js-wordle-keyboard__letter" data-letter="${letter}">${letter}</div>    
+                `).join('')}
+                <div class="c-wordle-keyboard__spacer"></div>
+            </div>
+            <div class="c-wordle-keyboard__row">
+                <div class="c-wordle-keyboard__enter js-wordle-keyboard__enter">enter</div>
+                ${['z','x','c','v','b','n','m'].map((letter) => `
+                    <div class="c-wordle-keyboard__letter js-wordle-keyboard__letter" data-letter="${letter}">${letter}</div>    
+                `).join('')}
+                <div class="c-wordle-keyboard__back js-wordle-keyboard__back">back</div>
+            </div>
+        </div>
+    </div>
+`
+
+
+export const htmlGameResultContent = ({
+    player,
+    heading,
+    effectText
+}) => `
+    <div class="c-game-result-section">
+        <div class="c-game-result-section__header">
+            <img class="c-player-img" src="${player.imageURL}" />
+            <h3 class="c-game-result-section__heading">${heading}</h3>
+        </div>
+        ${
+            effectText ? `
+                <p class="c-game-result-section__effect"><strong class="text-accent">Effect:</strong> ${effectText}</p>
+            ` : ''
+        }
+        <button class="c-btn js-game-continue" data-variant="active">Continue</button>
+    </div>
+`;
 
 export const textPlayerRollHeader = (playerName) => `${playerName}'s turn`;
 export const textPlayerTriggerRollHeader = (tile) => `Trigger roll: ${tile.name}`;

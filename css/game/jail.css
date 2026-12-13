@@ -1,8 +1,8 @@
 .c-jail {
     position: absolute;
     width: 135px;
-    top: 450px;
-    left: 680px;
+    top: 50%;
+    left: 44%;
     background: var(--cream);
     border-radius: 0.5rem;
     padding: 0.5rem 1rem 1rem 1rem;
@@ -12,5 +12,10 @@
         color: black;
         font-size: 1.5rem;
         font-weight: bold;
+    }
+
+    @media (width <= 1300px) {
+        top: 494px;
+        left: 570px;
     }
 }

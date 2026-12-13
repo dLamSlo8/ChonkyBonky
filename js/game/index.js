@@ -6,6 +6,7 @@ const game = Game.init();
 const uiEngine = new UIEngine(game, document.querySelector('[data-section="game"]'), document.querySelector('[data-a11y-dialog="game-modal"]'), dialog);
 const startGameButton = document.querySelector('.js-start-game');
 
+game.uiEngine = uiEngine;
 game.playerOrder = ['Andy', 'David', 'Derek'];
 
 startGameButton.addEventListener('click', async () => {
@@ -16,7 +17,9 @@ startGameButton.addEventListener('click', async () => {
         await game.movePlayerToTile(playerName, 1);
     }
 
-    // const minigame = Minigame.init({ uiEngine });
+    // const minigame = await Minigame.init({ uiEngine });
+
+    // await minigame.start();
     await uiEngine.renderPlayerRoll(true);
 }, { once: true });
 

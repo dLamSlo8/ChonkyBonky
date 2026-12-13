@@ -67,8 +67,6 @@ export default class Quiz {
                 quizStopwatch.start();
             }
 
-            
-
             while (this.currentQuestionIdx !== this.questionArr.length) {
                 await (async () => {
                     return new Promise(async (resolve) => {
@@ -115,7 +113,6 @@ export default class Quiz {
                                 quizScoreEle.textContent = `Score: ${this.score}`;
 
                                 if (this.currentQuestionIdx === this.questionArr.length && withStopwatch) { // If last one, stop stopwatch.
-                                    console.log('huh');
                                     quizStopwatch.stop();
                                 }
 
@@ -168,9 +165,11 @@ export default class Quiz {
 
             quizResultContinueEle.addEventListener('click', async (e) => {
                 thisQuiz.uiEngine.dialogAPI.hide('hide-manual');
+                quizContentContainerEle.classList.add('select-none');
                 await sleep(200);
                 await thisQuiz.scoreTriggers?.[thisQuiz.score].trigger(thisQuiz.player, thisQuiz.uiEngine, thisQuiz.uiEngine.game);
                 resolve({
+                    player: thisQuiz.player,
                     score: thisQuiz.score,
                     timeMS: quizStopwatch ? quizStopwatch.elapsedMS : null
                 });
@@ -222,6 +221,31 @@ export default class Quiz {
             resultText: quizData.resultText,
             scoreTriggers
         })
+    }
 
+    static getRandomQuestions({
+        quizTopic,
+        numQuestions
+    }) {
+        const quizTopicSlug = slugify(quizTopic, { lower: true, strict: true });
+        let quizQuestions = allQuizData[quizTopicSlug].questions;
+        let questionPool = [...(quizQuestions.map((question, idx) => ({
+            ...question,
+            imageURL: question.imageURL ?? `/img/game/quizzes/${quizTopicSlug}/${idx + 1}.png`
+        })))];
+        const count = Math.min(numQuestions, questionPool.length);
+
+        for (let i = 0; i < count; i++) { 
+            const swap = i + Math.floor(Math.random() * (questionPool.length - i));
+            [questionPool[i], questionPool[swap]] = [questionPool[swap], questionPool[i]];
+
+            // Randomize choices for the question.
+            for (let j = 0; j < questionPool[i].choices.length - 1; j++) {
+                const swap = j + Math.floor(Math.random() * (questionPool[i].choices.length - j));
+                [questionPool[i].choices[j], questionPool[i].choices[swap]] = [questionPool[i].choices[swap], questionPool[i].choices[j]];
+            }
+        }
+
+        return questionPool.slice(0, count);
     }
 }

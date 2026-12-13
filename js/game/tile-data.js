@@ -1,6 +1,7 @@
 import { textPlayerRollHeader, textPlayerTriggerRollHeader } from "./html-blocks.js";
 import Quiz from './classes/quiz.js';
 import { PLAYER_NAMES } from "./util.js";
+import Wordle from "./classes/wordle.js";
 
 export const tileEffectMap = {
     "King of the Hill - Cotton Hill": {
@@ -17,9 +18,7 @@ export const tileEffectMap = {
             aspectRatio: '850/1212'
         },
         trigger: async function(player, uiEngine, game) {
-            const otherPlayers = PLAYER_NAMES.filter((name) => name !== player.name).map((name) => game.players[name]);
-
-            await Promise.all(otherPlayers.map((player) => player.addPlayerState([{
+            await Promise.all(game.getOtherPlayers(player.name).map((player) => player.addPlayerState([{
                 rollRange: {
                     exact: [1, 2]
                 },
@@ -209,14 +208,77 @@ export const tileEffectMap = {
             }
             await game.movePlayersToTiles(playerTilesMap);
         }
+    },
+    "Wordle": {
+        description: 'Wordle',
+        effectText: 'Play a game of Wordle. If you get the word, move forwards 3 tiles. If not, go to jail. Add $1 for every score you get.',
+        animationSpeed: {
+            cardAlreadyDiscovered: {
+                disappearMS: 6000,
+                resolveMS: 3000
+            }
+        },
+        fullImageData: {
+            padding: '2rem 2rem 4rem 2rem',
+            smallPadding: '2rem 2rem 1rem 2rem'
+        },
+        trigger: async function(player, uiEngine, game) {
+            const wordleGame = new Wordle({
+                player,
+                targetWord: game.fetchedRandomWord,
+                uiEngine,
+                spoilWord: true,
+                getScoreTriggers: (score) => {
+                    if (score === Wordle.WORD_LENGTH * 2) { // Found word
+                        return {
+                            effectText: 'Move forward 3 tiles.',
+                            trigger: async function(player, uiEngine, game) {
+                                await game.movePlayerNumTiles(player.name, 3);
+                            }
+                        }
+                    }
+                    else {
+                        return {
+                            effectText: 'Go to jail.',
+                            trigger: async function(player, uiEngine, game) {
+                                await game.sendPlayerToJail(player.name);
+                            }
+                        }
+                    }
+                }
+            });
+
+            const results = await wordleGame.run(true);
+            console.log(results);
+        }
+    },
+    "Starbucks Dark Roast Coffee": {
+        description: 'You are forced to chug a venti Starbucks dark roast coffee. You vomit and collapse.',
+        effectText: 'Mark the current tile as vomit. Whoever steps on it next (even if they have more tiles to move past), they are forced to stop to clean it up. Skip your next turn to recover.',
+        animationSpeed: {
+            cardAlreadyDiscovered: {
+                disappearMS: 7000,
+                resolveMS: 2500
+            }
+        },
+        triggerSoundURL: '/SFX/vomit/vomit.mp3',
+        trigger: async function(player, uiEngine, game) {
+            const currentTile = game.getPlayerTile(player.name);
+            const newStatus = new Set(currentTile.status);
+
+            newStatus.add('vomit');
+            currentTile.status = newStatus;
+        }
     }
 };
 
 export default [
-    "Andrew Tate",
+    "Wordle",
     "King of the Hill - Cotton Hill",
     "Heroes of the Storm - Lili",
+    "Starbucks Dark Roast Coffee",
     "Umamusume (Trivia)",
+    "D.A.D.",
     "Andrew Tate",
     "Frieren",
     "Big Mac",

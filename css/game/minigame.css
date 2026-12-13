@@ -1,11 +1,3 @@
-[data-a11y-dialog="game-modal"] .c-minigame {
-    width: 90%;
-    max-width: 600px;
-    border-radius: 1rem;
-    background-color: var(--white);
-    box-shadow: var(--shadow-elevation-medium);
-}
-
 .c-minigame__header {
     font-size: 2rem;
 }
@@ -22,12 +14,6 @@
     font-size: 1.5rem;
     text-align: center;
     color: var(--black);
-}
-
-.c-minigame__roll-container {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
 }
 
 .c-minigame__roll-option {
@@ -47,20 +33,23 @@
     color: var(--black);
 }
 
-.c-minigame__quiz-roll-section,
-.c-minigame__description-section {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2rem;
-    padding: 1.5rem;
-}
-
+.c-minigame__roll-container,
 .c-minigame__quiz-roll-container {
     display: grid;
-    grid-template-rows: repeat(4, 1fr);
+    grid-template-rows: repeat(6, auto);
     grid-auto-flow: column;
-    gap: 1.5rem;
+
+    & > :not(:nth-child(6n + 1)) {
+        margin-block-start: 1.5rem;
+    }
+
+    @media (orientation: landscape) and (height < 450px) {
+        grid-template-rows: repeat(3, auto);
+
+        & > :not(:nth-child(3n + 1)) {
+            margin-block-start: 1.5rem;
+        }
+    }
 }
 
 .c-minigame__description-status {
@@ -90,4 +79,128 @@
         list-style-type: disc;
         padding-left: 1rem;
     }
+}
+
+.c-minigame__results-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2rem;
+    padding: 1.5rem;
+}
+
+.c-minigame__results-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.c-minigame__results-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+}
+
+.c-minigame__results-item-rank {
+    font-size: 4rem;
+    font-weight: bold;
+    color: var(--black);
+}
+
+.c-minigame__results-item-content {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+
+    & > span {
+        color: var(--black);
+    }
+}
+
+.c-minigame-perma-bg {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+}
+
+.c-minigame__question-bank-container {
+    position: relative;
+    width: 100%;
+
+    &::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        height: 30px;
+        width: 100%;
+        background: linear-gradient(0deg,rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 0) 100%);
+    }
+}
+
+.c-minigame__question-bank {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    height: 450px;
+    overflow-y: auto;
+    width: 100%;
+    padding-bottom: 30px;
+
+    @media (orientation: landscape) and (height < 450px) {
+        height: 350px;
+    }
+}
+
+.c-minigame__question {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1rem 1.5rem;
+    border: 2px solid var(--accent);
+    border-radius: 0.25rem;
+    background-color: transparent;
+    width: 100%;
+    cursor: pointer;
+
+    & > img {
+        --img-size: 50px;
+        width: var(--img-size);
+        height: var(--img-size);
+        object-fit: contain;
+
+        @media (orientation: landscape) and (height < 450px) {
+            --img-size: 40px;
+        }
+    }
+
+    & > span {
+        color: var(--black);
+        font-size: 1.25rem;
+
+        @media (orientation: landscape) and (height < 450px) {
+            font-size: 1rem;
+        }
+    }
+
+    &[data-selected] {
+        background-color: #89CFF0;
+        cursor: auto;
+    }
+}
+
+.c-choose-word-container {
+    height: 300px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.c-choose-word__tile {
+    width: 50px;
+    height: 50px;
 }

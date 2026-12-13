@@ -26,7 +26,7 @@ export default class Player {
         this._position = {x: 0, y: 0};
         this.htmlEle = document.querySelector(`.js-player[data-name="${name.toLowerCase()}"]`);
         this.rollRange = { min: 1, numValues: 7 };
-        this.turnState = []; // [{ tilesToAdd, tileMultiplier }]
+        this.persistentState = [];
         this._playerState = []; // [{ isSkip: boolean, isJail: boolean, rollMultiplier, rollRange }]
     }
 
@@ -38,51 +38,6 @@ export default class Player {
     }
 
     set playerState(playerState) {
-        // Update player state tooltips.
-        const stateWrapperEle = this.htmlEle.querySelector('.js-player__state-wrapper');
-        const numSkip = playerState.filter(({ isSkip }) => isSkip).length;
-        const numJail = playerState.filter(({ isJail }) => isJail).length;
-        const buffText = this.getBuffText(playerState[0]);
-        const debuffText = this.getDebuffText(playerState[0]);
-
-        let tileCountMap = {};
-
-        for (const state of playerState) {
-            let foundTiles = [];
-
-            for (const tile of (state.buffTiles ?? [])) {
-                tileCountMap = {
-                    ...tileCountMap,
-                    [tile.name]: {
-                        tile,
-                        count: tileCountMap[tile.name]?.count ? tileCountMap[tile.name].count + 1 : 1
-                    }
-                }
-
-                foundTiles.push(tile.name);
-            }
-
-            for (const tile of (state.debuffTiles ?? [])) {
-                if (!foundTiles.includes(tile.name)) {
-                    tileCountMap = {
-                        ...tileCountMap,
-                        [tile.name]: {
-                            tile,
-                            count: tileCountMap[tile.name]?.count ? tileCountMap[tile.name].count + 1 : 1
-                        }
-                    }
-                }
-            }
-        }
-
-        stateWrapperEle.innerHTML = htmlPlayerStateTooltip({
-            numSkip,
-            numJail,
-            tileCountMap,
-            rollBuff: buffText,
-            rollDebuff: debuffText
-        });
-
         this._playerState = playerState;
     }
 
@@ -99,7 +54,8 @@ export default class Player {
     }
 
     getBuffText(playerStateObj) {
-        const withoutRollRange = Object.keys(playerStateObj ?? {}).reduce((acc, val, idx) => {
+        const withoutRollRangeKeys = Object.keys(playerStateObj ?? {}).filter((key) => ['rollAdd', 'rollMultiplier'].includes(key));
+        const withoutRollRange = withoutRollRangeKeys.reduce((acc, val, idx) => {
             let valAppend = '';
 
             switch (val) {
@@ -115,7 +71,7 @@ export default class Player {
                     const rollMultiplier = playerStateObj.rollMultiplier;
 
                     if (rollMultiplier > 1) {
-                        valAppend = `x${rollMultiplier};`
+                        valAppend = `x${rollMultiplier}`
                     }
 
                     break;
@@ -140,11 +96,12 @@ export default class Player {
             }
         }
 
-        return `${withoutRollRange}${withoutRollRange ? ', ' : ''}${rollRangeText}`;
+        return `${withoutRollRange}${withoutRollRange && rollRangeText ? ', ' : ''}${rollRangeText}`;
     }
 
     getDebuffText(playerStateObj) {
-        const withoutRollRange = Object.keys(playerStateObj ?? {}).reduce((acc, val, idx) => {
+        const withoutRollRangeKeys = Object.keys(playerStateObj ?? {}).filter((key) => ['rollAdd', 'rollMultiplier'].includes(key));
+        const withoutRollRange = withoutRollRangeKeys.reduce((acc, val, idx) => {
             let valAppend = '';
 
             switch (val) {
@@ -183,7 +140,7 @@ export default class Player {
             }
         }
 
-        return `${withoutRollRange}${withoutRollRange ? ', ' : ''}${rollRangeText}`;
+        return `${withoutRollRange}${withoutRollRange && rollRangeText ? ', ' : ''}${rollRangeText}`;
     }
 
     /**
@@ -199,6 +156,7 @@ export default class Player {
      *  exact: number[]
      * }
      * tile?: Tile,
+     * icon?: "dice-up" | "dice-down" | "armor",
      * tileEffect?: "positive" | "negative" }[]} editsArr 
      */
     async addPlayerState(editsArr) {
@@ -223,12 +181,14 @@ export default class Player {
                 const isBuff = Player.checkStatIsBuff('rollAdd', edit.rollAdd) === true 
                     || Player.checkStatIsBuff('rollMultiplier', edit.rollMultiplier) === true 
                     || Player.checkStatIsBuff('rollRange', edit.rollRange) === true
-                    || (edit.tileEffect && edit.tileEffect === 'positive');
+                    || (edit.tileEffect && edit.tileEffect === 'positive')
+                    || (edit.icon && (edit.icon === "dice-up" || edit.icon === "armor"));
 
                 const isDebuff = Player.checkStatIsBuff('rollAdd', edit.rollAdd) === false 
                     || Player.checkStatIsBuff('rollMultiplier', edit.rollMultiplier) === false 
                     || Player.checkStatIsBuff('rollRange', edit.rollRange) === false
-                    || (edit.tileEffect && edit.tileEffect === 'negative');
+                    || (edit.tileEffect && edit.tileEffect === 'negative')
+                    || (edit.icon && edit.icon === "dice-down");
 
 
                 if (isBuff) {
@@ -258,10 +218,10 @@ export default class Player {
                     ...(edit.rollRange && {
                         rollRange: edit.rollRange
                     }),
-                    ...(isBuff && !currPlayerState?.buffTiles?.some((tile) => tile.name === edit.tile.name) && {
+                    ...(isBuff && edit.tile && !currPlayerState?.buffTiles?.some((tile) => tile.name === edit.tile.name) && {
                         buffTiles: [...(currPlayerState?.buffTiles ?? []), edit.tile]
                     }),
-                    ...(isDebuff && !currPlayerState?.debuffTiles?.some((tile) => tile.name === edit.tile.name) && {
+                    ...(isDebuff && edit.tile && !currPlayerState?.debuffTiles?.some((tile) => tile.name === edit.tile.name) && {
                         debuffTiles: [...(currPlayerState?.debuffTiles ?? []), edit.tile]
                     })
                 };
@@ -276,11 +236,12 @@ export default class Player {
 
 
             const tile = editsArr[0]?.tile;
+            const icon = editsArr[0]?.icon;
             const tileConsumeEle = this.htmlEle.querySelector('.js-player__tile-consume');
 
-            if (tile) {
+            if (tile || icon) {
                 this.htmlEle.style.setProperty('z-index', '4');
-                tileConsumeEle.innerHTML = htmlPlayerTileConsume(tile);
+                tileConsumeEle.innerHTML = htmlPlayerTileConsume(icon ? `/img/game/${icon}.png` : (tile.effectImageURL ?? tile.imageURL));
                 await waitForDOMUpdate();
 
                 const tileToConsumeEle = this.htmlEle.querySelector('.js-player__tile-to-consume');
@@ -288,9 +249,7 @@ export default class Player {
                     this.htmlEle.style.removeProperty('z-index');
                     tileConsumeEle.innerHTML = '';
                 }, { once: true });
-            }
 
-            if (tile) {
                 await sleep(1000);
             }
 
@@ -334,7 +293,53 @@ export default class Player {
 
             this.playerState = newPlayerState;
         })
-        
+    }
+
+    updatePlayerStateTooltip() {
+        const stateWrapperEle = this.htmlEle.querySelector('.js-player__state-wrapper');
+        const numSkip = this.playerState.filter(({ isSkip }) => isSkip).length;
+        const numJail = this.playerState.filter(({ isJail }) => isJail).length;
+        const buffText = this.getBuffText(this.playerState[0]);
+        const debuffText = this.getDebuffText(this.playerState[0]);
+
+        console.log(this.playerState);
+        let tileCountMap = {};
+
+        for (const state of this.playerState) {
+            let foundTiles = [];
+
+            for (const tile of (state.buffTiles ?? [])) {
+                tileCountMap = {
+                    ...tileCountMap,
+                    [tile.name]: {
+                        tile,
+                        count: tileCountMap[tile.name]?.count ? tileCountMap[tile.name].count + 1 : 1
+                    }
+                }
+
+                foundTiles.push(tile.name);
+            }
+
+            for (const tile of (state.debuffTiles ?? [])) {
+                if (!foundTiles.includes(tile.name)) {
+                    tileCountMap = {
+                        ...tileCountMap,
+                        [tile.name]: {
+                            tile,
+                            count: tileCountMap[tile.name]?.count ? tileCountMap[tile.name].count + 1 : 1
+                        }
+                    }
+                }
+            }
+        }
+
+        stateWrapperEle.innerHTML = htmlPlayerStateTooltip({
+            numSkip,
+            numJail,
+            tileCountMap,
+            rollBuff: buffText,
+            rollDebuff: debuffText
+        });
     }
 
     static checkStatIsBuff(stat, value) {

@@ -33,3 +33,52 @@
 .w-max {
     width: max-content;
 }
+
+.text-accent {
+    color: var(--accent);
+}
+
+.select-none {
+    user-select: none;
+    pointer-events: none;
+}
+
+.gap-0\.5 {
+    gap: 0.25rem;
+}
+
+.gap-1 {
+    gap: 0.5rem;
+}
+
+.gap-2 {
+    gap: 1rem;
+}
+
+.gap-3 {
+    gap: 1.5rem;
+}
+
+.gap-4 {
+    gap: 2rem;
+}
+
+.gap-5 {
+    gap: 2.5rem;
+}
+
+.gap-6 {
+    gap: 3rem;
+}
+
+.items-start {
+    align-items: flex-start;
+}
+
+.font-bold {
+    font-weight: 700;
+}
+
+.ml-auto {
+    margin-left: auto;
+}

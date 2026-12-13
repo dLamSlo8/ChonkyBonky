@@ -37,4 +37,8 @@ export default class Jail {
 
         this._playersOccupied = playerNameArr;
     }
+
+    get playersOccupied() {
+        return this._playersOccupied;
+    }
 }

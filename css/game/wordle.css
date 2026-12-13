@@ -1,0 +1,133 @@
+.c-wordle {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+
+    & .c-error-block {
+        position: absolute;
+        width: 300px;
+        bottom: calc(100% + 3rem);
+    }
+}
+
+.c-wordle__status {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+}
+
+.c-wordle-game-board {
+    width: 300px;
+    height: 400px;
+    display: grid;
+    grid-template-rows: repeat(6, 1fr);
+    gap: 0.25rem;
+}
+
+.c-wordle-game-board__row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.25rem;
+
+    &[data-noexist] {
+        animation: 0.4s ease-in-out shiver;
+    }
+}
+
+.c-wordle-game-board__tile {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 0.25rem;
+    color: var(--black);
+    border: 2px solid var(--black);
+    font-size: 1.25rem;
+    font-weight: bold;
+    text-transform: uppercase;
+
+    &[data-written] {
+        border-color: var(--accent);
+    }
+
+    &[data-incorrect] {
+        color: var(--white);
+        background-color: var(--black);
+        border-color: var(--black);
+    }
+
+    &[data-correct] {
+        color: var(--white);
+        background-color: #538d4e;
+        border-color: #538d4e;
+    }
+
+    &[data-present] {
+        color: var(--white);
+        background-color: #b59f3b;
+        border-color: #b59f3b;
+    }
+}
+
+.c-wordle-keyboard {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+}
+
+.c-wordle-keyboard__row {
+    display: flex;
+    gap: 0.5rem;
+    width: 100%;
+}
+
+.c-wordle-keyboard__letter {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex: 1;
+    font-size: 1.25rem;
+    text-transform: uppercase;
+    background-color: var(--bg-color);
+    border-radius: 0.2rem;
+    text-transform: uppercase;
+    touch-action: manipulation;
+    -ms-touch-action: manipulation;
+    height: 50px;
+    padding: 0 0.75rem;
+    user-select: none;
+    cursor: pointer;
+
+    &[data-incorrect] {
+        background-color: var(--black);
+    }
+
+    &[data-correct] {
+        background-color: #538d4e;
+    }
+
+    &[data-present] {
+        background-color: #b59f3b;
+    }
+}
+
+.c-wordle-keyboard__spacer {
+    flex: 0.5;
+}
+
+.c-wordle-keyboard__enter,
+.c-wordle-keyboard__back {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex: 1.5;
+    text-transform: uppercase;
+    background-color: var(--bg-color);
+    border-radius: 0.2rem;
+    padding: 0 0.75rem;
+    user-select: none;
+    cursor: pointer;
+}

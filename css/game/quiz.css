@@ -185,15 +185,3 @@
     color: var(--accent);
     font-size: 1.25rem;
 }
-
-.c-quiz__stopwatch {
-    font-variant-numeric: tabular-nums;
-    font-size: 1.25rem;
-    width: 7ch;
-    margin-left: auto;
-    color: var(--black);
-    visibility: visible;
-    opacity: 1;
-    transition: opacity 200ms ease-in-out,
-                visibility 0ms;
-}

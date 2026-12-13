@@ -1,7 +1,9 @@
 import { htmlCard, htmlCustomPlayerRollHeader, htmlInitialRollBase, htmlInitialRollPlayer, htmlInitialRollPlayerOrderItem, htmlModalCardDiscovered, htmlPlayerOrderItem, htmlTileClipPath, htmlTileImg, textPlayerRollHeader, htmlBasePlayerRoll, textJailRollSubheader, htmlPlayerSelector, htmlPlayerRollState } from '../html-blocks.js';
-import { DEFAULT_CARD_ALREADY_DISCOVERED_RESOLVE_MS, LEAVE_JAIL_ROLL_RESULTS, ROLL_RESULT_CALC_TRANSITION_MS, sleep, TILE_IMG_PATH, waitForDOMUpdate } from '../util.js';
+import { DEFAULT_CARD_ALREADY_DISCOVERED_RESOLVE_MS, LEAVE_JAIL_ROLL_RESULTS, ROLL_CHANCE_67, ROLL_RESULT_CALC_TRANSITION_MS, sleep, TILE_IMG_PATH, waitForDOMUpdate } from '../util.js';
 import Game from './game.js';
 import { PLAYER_NAMES } from '../util.js';
+import Minigame from './minigame.js';
+import { sounds } from '../audio.js';
 
 /**
  * UIEngine handles all the DOM manipulation required for the game.
@@ -65,15 +67,18 @@ export default class UIEngine {
                     if (playerIdx === PLAYER_NAMES.length) { // Post-roll.
                         thisUIEngine.game.playerOrder = playerOrder.map(({ playerName }) => playerName);
                         await waitForDOMUpdate();
-                        await sleep(2500);
+                        await sleep(1500);
                         thisUIEngine.dialogAPI.hide('hide-manual');
 
                         const headerPlayerOrderEle = document.querySelector('.js-header-player-order');
                         const headerPlayerOrderListEle = document.querySelector('[data-section="header"] .js-player-order-list');
-                        const totalMoneyRaisedWrapperEle = document.querySelector('.js-total-money-raised-wrapper');
-                        
+                        const gameDetailsEle = document.querySelector('.js-game-details');
+                        const roundsUntilMinigameEle = document.querySelector('.js-rounds-until-minigame');
+
+                        roundsUntilMinigameEle.textContent = Minigame.ROUND_NUM_PARAMS.start - 1;
+
                         headerPlayerOrderEle.removeAttribute('data-hidden');
-                        totalMoneyRaisedWrapperEle.removeAttribute('data-hidden');
+                        gameDetailsEle.removeAttribute('data-hidden');
                         headerPlayerOrderListEle.innerHTML = playerOrder.reduce((acc, val) => `
                             ${acc}${htmlPlayerOrderItem(val.playerName)}
                         `, '');
@@ -110,7 +115,20 @@ export default class UIEngine {
         const player = this.game.players[playerName];
         const playerState = player.playerState[0];
 
+        
+        if (!isInitial && this.game.turnNum === 1) {
+            this.game.roundNum++;
+
+            // Check for minigame
+            if (this.game.roundNum >= Minigame.ROUND_NUM_PARAMS.start && (this.game.roundNum - Minigame.ROUND_NUM_PARAMS.start) % Minigame.ROUND_NUM_PARAMS.interval === 0) { 
+                const minigame = await Minigame.init({ uiEngine: this });
+
+                await minigame.start();
+            }
+        }
+        
         this.game.turnNum = (this.game.turnNum % PLAYER_NAMES.length) + 1;
+
 
         // Render active player in player order, remove active from other player.
         const playerOrderActiveItem = document.querySelector(`.js-player-order-item[data-active]`);
@@ -131,6 +149,9 @@ export default class UIEngine {
                     description: 'You are now out of jail!',
                     durationMS: 2750
                 });
+
+                player.updatePlayerStateTooltip();
+
                 await this.game.removePlayerFromJail(playerName);
                 await this.hidePlayerRoll();
                 await this.renderPlayerRoll();
@@ -146,6 +167,9 @@ export default class UIEngine {
                         description: 'Skip Turn (skip get-out-of-jail roll.)',
                         durationMS: 3500
                     });
+
+                    player.updatePlayerStateTooltip();
+
                     await this.hidePlayerRoll();
                     await this.renderPlayerRoll();
 
@@ -157,7 +181,8 @@ export default class UIEngine {
                 const rollResult = await this.renderRoll({
                     title: textPlayerRollHeader(playerName),
                     subtitle: textJailRollSubheader(player.playerState.filter(({ isJail }) => isJail).length - 1),
-                    description: 'Roll a 6, 7, or 67 to get out of jail.'
+                    description: 'Roll a 6, 7, or 67 to get out of jail.',
+                    descriptionTextCenter: true
                 });
 
                 if (LEAVE_JAIL_ROLL_RESULTS.includes(rollResult)) { // Leave jail early.
@@ -168,6 +193,7 @@ export default class UIEngine {
                     }
 
                     player.playerState = newPlayerState;
+                    player.updatePlayerStateTooltip();
 
                     await this.game.removePlayerFromJail(playerName);
                     await this.hidePlayerRoll();
@@ -175,6 +201,8 @@ export default class UIEngine {
                 }
                 else {
                     player.playerState = player.playerState.slice(1);
+                    player.updatePlayerStateTooltip();
+
                     await this.hidePlayerRoll();
                     await this.renderPlayerRoll();
                 }
@@ -191,6 +219,9 @@ export default class UIEngine {
                 description: 'Skip Turn',
                 durationMS: 2750
             });
+
+            player.updatePlayerStateTooltip();
+
             await this.hidePlayerRoll();
             await this.renderPlayerRoll();
             return ;
@@ -209,7 +240,7 @@ export default class UIEngine {
                     if (playerState.rollRange.minValue) {
                         const randomNum = Math.random();
 
-                        if (randomNum < 0.01) return 67;
+                        if (randomNum < ROLL_CHANCE_67) return 67;
 
                         return Math.floor(randomNum * playerState.rollRange.numValues) + playerState.rollRange.minValue;
                     }
@@ -245,27 +276,37 @@ export default class UIEngine {
             }
         });
 
-        await this.game.movePlayerNumTiles(playerName, rollResult);
+        const { block, updatedPlayerState } = await this.game.movePlayerNumTiles(playerName, rollResult);
         await this.hidePlayerRoll();
 
-        player.playerState = player.playerState.slice(1);
+        if (!updatedPlayerState) { // B/c of a tile trigger, no longer need to update playerState b/c it already happened.
+            player.playerState = player.playerState.slice(1);
+        }
+
+        player.updatePlayerStateTooltip();
 
         const newTileNum = player.tileNum;
         const newTile = this.game.tiles[newTileNum - 1];
 
-        const tileAlreadyDiscovered = this.game.updateTilesDiscovered(newTile.name);
+        if (newTileNum !== 1 && newTileNum !== 67 && !block) {
+            const tileAlreadyDiscovered = this.game.updateTilesDiscovered(newTile.name);
 
-        await this.renderTileOnBoard(newTile);
+            await this.renderTileOnBoard(newTile);
 
-        if (!tileAlreadyDiscovered) {
-            await this.renderCardDiscovered(newTile);
+            if (!tileAlreadyDiscovered) {
+                await this.renderCardDiscovered(newTile);
+            }
+            else {
+                await this.renderCardAlreadyDiscovered(newTile);
+            }
         }
-        else {
-            await this.renderCardAlreadyDiscovered(newTile);
-        }
 
-        if (rollResult) {
+        if (rollResult && newTileNum !== 1 && newTileNum !== 67 && !block) {
             await this.game.tiles[newTileNum - 1].trigger?.(player, this, this.game);
+        }
+
+        for (const playerName of this.game.playerOrder) {
+            this.game.players[playerName].updatePlayerStateTooltip();
         }
 
         await this.renderPlayerRoll();
@@ -275,6 +316,7 @@ export default class UIEngine {
         return new Promise(async (resolve) => {
             this.dialogSlotEle.innerHTML = htmlModalCardDiscovered(tile);
             this.dialogAPI.show();
+            tile.triggerSound?.play();
 
             await waitForDOMUpdate();
 
@@ -289,15 +331,22 @@ export default class UIEngine {
     }
 
     async renderTileOnBoard(tile) {
+        if (tile.num === 1 || tile.num === 67) { 
+            /* 
+                Mainly for testing rendering all tiles at once. This should never be hit in a normal game 
+                b/c the tile number is checked in renderPlayerRoll.
+            */ 
+            return ;
+        }
+
         const gameBoardDefs = this.gameBoardEle.querySelector('.js-game-board__defs');
 
         if (!gameBoardDefs.querySelector(`#tile-${tile.num}`)) {
             const currPathD = tile.pathEle.getAttribute('d');
             const {x, y, width, height} = tile.pathEle.getBBox();
-            //    const padding = 6;
 
             gameBoardDefs.insertAdjacentHTML('beforeend', htmlTileClipPath(tile.num, currPathD));
-            this.gameBoardEle.insertAdjacentHTML('beforeend', htmlTileImg(`${TILE_IMG_PATH}${slugify(tile.name, { lower: true, strict: true })}.png`, tile.num, {
+            this.gameBoardEle.insertAdjacentHTML('beforeend', htmlTileImg(tile.imageURL, tile.num, {
                 x: x,
                 y: y,
                 width: width,
@@ -319,11 +368,9 @@ export default class UIEngine {
             const cardDisplayEle = this.gameRootEle.querySelector('[data-section="card-display"]');
             const cardTimerProgressEle = cardDisplayEle.querySelector('.js-card-timer-progress-inner');
 
-            cardDisplayEle.insertAdjacentHTML('afterbegin', htmlCard(tile));
+            cardDisplayEle.insertAdjacentHTML('afterbegin', htmlCard(tile, true));
             cardDisplayEle.removeAttribute('data-invisible');
             cardTimerProgressEle.setAttribute('data-active', '');
-
-            console.log(tile.animationSpeed?.cardAlreadyDiscovered);
 
             if (tile.animationSpeed?.cardAlreadyDiscovered) {
                 cardTimerProgressEle.style.setProperty('--card-disappear-speed', `${tile.animationSpeed.cardAlreadyDiscovered.disappearMS}ms`);
@@ -418,6 +465,7 @@ export default class UIEngine {
         title,
         subtitle,
         description,
+        descriptionTextCenter,
         rollFn,
         rollValues,
         rollResultModifiers
@@ -440,6 +488,10 @@ export default class UIEngine {
             playerNameEle.textContent = title;
             triggerHeaderEle.textContent = subtitle ?? '';
             rollEffectTextEle.innerHTML = description ?? '';
+
+            if (descriptionTextCenter) {
+                rollEffectTextEle.style.setProperty('text-align', 'center');
+            }
 
             // Show roll button.
             const rollButtonEle = this.gameRootEle.querySelector('.js-roll-button');
@@ -515,6 +567,7 @@ export default class UIEngine {
             rollEffectTextEle.textContent = description ?? '';
 
             rollButtonEle.setAttribute('data-hidden', '');
+            rollEffectTextEle.style.setProperty('text-align', 'center');
             
             // TEST - remove
             rollTestWrapperEle.setAttribute('data-hidden', '');
@@ -528,7 +581,6 @@ export default class UIEngine {
             // Render player roll card.
             this.gameRootEle.querySelector('[data-section="player-roll"]').removeAttribute('data-invisible');
 
-            // Move card to the left if it exists (TODO: up for mobile)
             const cardEle = this.gameRootEle.querySelector('[data-section="card-display"] > .js-card');
 
             if (cardEle) {
@@ -572,6 +624,9 @@ export default class UIEngine {
 
                     if (delay > 300 && value === rollResult) {
                         return resolve();
+                    }
+                    else {
+                        sounds.diceRoll.play();
                     }
 
                     i = (i + 1) % rollValues.length;
@@ -628,4 +683,34 @@ export default class UIEngine {
     static async renderMoneyRaised(moneyRaisedEle, money) {
         moneyRaisedEle.textContent = money;
     }
+
+    static async renderRoundsUntilMinigame(roundsUntilMinigameEle, numRounds) {
+        roundsUntilMinigameEle.textContent = numRounds;
+    }
+
+    static spin({
+            values,
+            value,
+            tickFn,
+            comparatorFn
+        }) {
+            return new Promise((resolve) => {
+                let i = 0;
+                let delay = 40;
+
+                function tick() {
+                    tickFn(values[i], i, values);
+
+                    if (delay > 300 && (comparatorFn ? comparatorFn(value, values[i]) : values[i] === value)) {
+                        return resolve();
+                    }
+
+                    i = (i + 1) % values.length;
+                    delay *= 1.1; // each step is 10% slower
+                    setTimeout(tick, delay);
+                }
+
+                tick();
+            });
+        }
 }
