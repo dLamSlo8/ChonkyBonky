@@ -237,7 +237,7 @@ export const htmlMinigame1v1v1ResultsContent = (minigameResults, buttonText, wit
                         <div class="c-minigame__results-item-content">
                             <span><strong class="text-black">Score:</strong> ${score}</span>
                             ${minigameType === 'wordle' ? `<span><strong class="text-black">Turns:</strong> ${turns}</span>` : ''}
-                            <span><strong class="text-black">Time:</strong> ${Stopwatch.format(timeMS, true)}</span>
+                            <span><strong class="text-black">Time Remaining:</strong> ${Stopwatch.format(timeMS, true)}</span>
                         </div>
                     </div>
                     ${withEffectText && effectText ? `<span class="text-accent"><strong class="text-accent">Effect:</strong> ${effectText}</span>` : ''}
