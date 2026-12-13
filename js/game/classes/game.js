@@ -397,10 +397,12 @@ export default class Game {
             const player = this.players[playerName];
             const tile = this.tiles[player.tileNum - 1];
 
-            if (tile.playersOccupied) {
-                tile.playersOccupied = [...tile.playersOccupied];
+            if (tile?.playersOccupied) {
+                tile.playersOccupied = [...tile.playersOccupied]; // Need new object reference to call setter.
             }
         }
+
+        this.jail.playersOccupied = [...this.jail.playersOccupied];
     }
 
     static init() {

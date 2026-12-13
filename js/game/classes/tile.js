@@ -31,8 +31,8 @@ export default class Tile {
         animationSpeed,
         effectImageURL,
         fullImageData, // { aspectRatio: string, padding: CSS string }
-        playersOccupied,
-        status,
+        _playersOccupied,
+        _status,
         triggerSound
     }) {
         this.name = name;
@@ -44,12 +44,12 @@ export default class Tile {
         this.fullImageURL = fullImageURL;
         this.effectImageURL = effectImageURL;
         this.game = game;
-        this._status = status ?? new Set(); // List of string statuses
+        this._status = _status ?? new Set(); // List of string statuses
         this.triggerCallback = triggerCallback;
         this.coords = coords;
         this.pathEle = pathEle;
         this.animationSpeed = animationSpeed;
-        this._playersOccupied = playersOccupied ?? [];
+        this._playersOccupied = _playersOccupied ?? [];
         this.fullImageData = fullImageData;
         this.triggerSound = triggerSound;
     }
