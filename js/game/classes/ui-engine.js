@@ -1,5 +1,5 @@
 import { htmlCard, htmlCustomPlayerRollHeader, htmlInitialRollBase, htmlInitialRollPlayer, htmlInitialRollPlayerOrderItem, htmlModalCardDiscovered, htmlPlayerOrderItem, htmlTileClipPath, htmlTileImg, textPlayerRollHeader, htmlBasePlayerRoll, textJailRollSubheader, htmlPlayerSelector, htmlPlayerRollState } from '../html-blocks.js';
-import { DEFAULT_CARD_ALREADY_DISCOVERED_RESOLVE_MS, LEAVE_JAIL_ROLL_RESULTS, ROLL_CHANCE_67, ROLL_RESULT_CALC_TRANSITION_MS, sleep, TILE_IMG_PATH, waitForDOMUpdate } from '../util.js';
+import { DEFAULT_CARD_ALREADY_DISCOVERED_RESOLVE_MS, getRandomNumber, LEAVE_JAIL_ROLL_RESULTS, ROLL_CHANCE_67, ROLL_RESULT_CALC_TRANSITION_MS, sleep, TILE_IMG_PATH, waitForDOMUpdate } from '../util.js';
 import Game from './game.js';
 import { PLAYER_NAMES } from '../util.js';
 import Minigame from './minigame.js';
@@ -238,14 +238,14 @@ export default class UIEngine {
             ...(playerState?.rollRange && {
                 rollFn() {
                     if (playerState.rollRange.minValue) {
-                        const randomNum = Math.random();
+                        const randomNum = getRandomNumber(0, 1, true);
 
                         if (randomNum < ROLL_CHANCE_67) return 67;
 
                         return Math.floor(randomNum * playerState.rollRange.numValues) + playerState.rollRange.minValue;
                     }
                     else if (playerState.rollRange.exact) {
-                        const randomNum = Math.random();
+                        const randomNum = getRandomNumber(0, 1, true);
                         
                         return playerState.rollRange.exact[Math.floor(randomNum * playerState.rollRange.exact.length)];
                     }
@@ -612,15 +612,18 @@ export default class UIEngine {
         rollButtonEle.setAttribute('data-hidden', '');
         numberAnimatorEle?.removeAttribute('data-hidden');
 
-        function spin() {
-            return new Promise((resolve) => {
-                let i = 0;
-                let delay = 40;
+        const nextFrame = () => new Promise(requestAnimationFrame);
 
-                function tick() {
+        function spin() {
+            return new Promise(async (resolve) => {
+                let i = 0;
+                let delay = 50;
+
+                async function tick() {
                     const value = rollValues[i];
 
                     numberEle.textContent = value;
+                    await nextFrame();
 
                     if (delay > 300 && value === rollResult) {
                         return resolve();
@@ -634,7 +637,7 @@ export default class UIEngine {
                     setTimeout(tick, delay);
                 }
 
-                tick();
+                await tick();
             });
         }
 
@@ -694,15 +697,21 @@ export default class UIEngine {
             tickFn,
             comparatorFn
         }) {
-            return new Promise((resolve) => {
-                let i = 0;
-                let delay = 40;
+            const nextFrame = () => new Promise(requestAnimationFrame);
 
-                function tick() {
+            return new Promise(async (resolve) => {
+                let i = 0;
+                let delay = 50;
+
+                async function tick() {
                     tickFn(values[i], i, values);
+                    await nextFrame();
 
                     if (delay > 300 && (comparatorFn ? comparatorFn(value, values[i]) : values[i] === value)) {
                         return resolve();
+                    }
+                    else {
+                        sounds.diceRoll.play();
                     }
 
                     i = (i + 1) % values.length;
@@ -710,7 +719,7 @@ export default class UIEngine {
                     setTimeout(tick, delay);
                 }
 
-                tick();
+                await tick();
             });
         }
 }
