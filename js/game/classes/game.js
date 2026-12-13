@@ -135,7 +135,7 @@ export default class Game {
 
         while (playersToMove.length) {
             if (!isInitialMove) {
-                await sleep(680);
+                await sleep(500);
             }
             else {
                 isInitialMove = false;
@@ -149,6 +149,11 @@ export default class Game {
             for (const player of playersToMove) {
                 const playerTileObj = playerTilesMap[player.name];
                 const newTileNum =  playerTileObj.direction === 1 ? player.tileNum + 1 : player.tileNum - 1;
+
+                if (player.tileNum === playerTileObj.tileNum) {
+                    playersToRemove.push(player.name);
+                    continue;
+                }
 
                 // Move both current and and new tile.
                 tileNumToOccupiedMap = {
@@ -210,7 +215,7 @@ export default class Game {
             playersToMove = playersToMove.filter((checkPlayer) => !playersToRemove.some((playerName) => checkPlayer.name === playerName));
         }
 
-        await sleep(680);
+        await sleep(500);
     }
 
     /**
@@ -246,7 +251,7 @@ export default class Game {
 
         while (playerData.tileNum !== tileNum) {
             if (!isInitialMove) {
-                await sleep(680);
+                await sleep(500);
             }
             else {
                 isInitialMove = false;
@@ -444,7 +449,7 @@ export default class Game {
             else {
                 if (tileEffectMap[randomTile].maxOccurrences) {
                     while (tileOccurrenceMap[randomTile] === tileEffectMap[randomTile].maxOccurrences) {
-                        const randomTileNum = Math.floor(Math.random() * (tileNames.length - 1));
+                        const randomTileNum = getRandomNumber(0, tileNames.length - 1);
 
                         randomTile = tileNames[randomTileNum];
                     }
@@ -556,7 +561,9 @@ export default class Game {
     }
 
     static rollDie(minValue=1, numValues=7) {
-        const randomNum = Math.random();
+        const randomNum = getRandomNumber(0, 1, true);
+
+        console.log(randomNum);
 
         if (randomNum < ROLL_CHANCE_67) return 67;
 
