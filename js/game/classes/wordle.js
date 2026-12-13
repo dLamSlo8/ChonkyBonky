@@ -176,47 +176,6 @@ export default class Wordle {
         return getRandomArrValues(returnData, 1)[0];
     }
 
-    static async checkAPIIfWordExistsStatic(currentWord, ) {
-        if (this.wordsChecked[this.currentWord]) {
-            return ;
-        }
-
-        try {
-            this.wordsChecked[this.currentWord] = {
-                apiFinished: false
-            }; // Set initially so we don't get multiple API calls by spamming enter.
-
-            const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${this.currentWord}`);
-
-            if (!response.ok) {
-                if (response.status === 404) {
-                    this.wordsChecked[this.currentWord] = {
-                        ...this.wordsChecked[this.currentWord],
-                        exists: false,
-                        apiFinished: true
-                    };
-                    return false;
-                }
-                else {
-                    throw new Error('Error checking if word exists. Try again when this message disappears.');
-                }
-            }
-            else {
-                this.wordsChecked[this.currentWord] = {
-                    ...this.wordsChecked[this.currentWord],
-                    exists: true,
-                    apiFinished: true
-                };
-
-                return true;   
-            }
-
-        } catch (error) {
-            delete this.wordsChecked[this.currentWord];
-            throw error;
-        }
-    }
-
     async checkAPIIfWordExists() {
         if (this.wordsChecked[this.currentWord]) {
             return ;
@@ -267,6 +226,13 @@ export default class Wordle {
         let presentChars = new Set();
         let score = 0;
 
+        // Find correct letters first.
+        let correctLetters = this.currentWord.split('').filter((letter, idx) => letter === this.targetWord[idx]);
+
+        for (const letter of correctLetters) {
+            correctCharCount[letter] = correctCharCount[letter] ? correctCharCount[letter] + 1 : 1;
+        }
+
         for (let idx = 0; idx < Wordle.WORD_LENGTH; idx++) {
             const currentChar = this.currentWord[idx];
             const targetChar = this.targetWord[idx];
@@ -275,7 +241,6 @@ export default class Wordle {
             if (currentChar === targetChar) {
                 score += 2;
 
-                correctCharCount[currentChar] = correctCharCount[currentChar] ? correctCharCount[currentChar] + 1 : 1;
                 tileEle.setAttribute('data-correct', '');
 
                 if (!presentChars.has(currentChar)) { // Present chars should stay present in keyboard, indicating there's still more.
