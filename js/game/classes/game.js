@@ -148,12 +148,6 @@ export default class Game {
 
             for (const player of playersToMove) {
                 const playerTileObj = playerTilesMap[player.name];
-
-                if (player.tileNum === playerTileObj.tileNum) {
-                    playersToRemove.push(player.name);
-                    continue ;
-                }
-
                 const newTileNum =  playerTileObj.direction === 1 ? player.tileNum + 1 : player.tileNum - 1;
 
                 // Move both current and and new tile.
@@ -163,10 +157,14 @@ export default class Game {
                     [player.tileNum]: (tileNumToOccupiedMap[player.tileNum] ?? this.tiles[player.tileNum - 1]._playersOccupied).filter((name) => name !== player.name) // current tile
                 };
 
-                newTileNumsPlayersMap[newTileNum] = [...newTileNumsPlayersMap[newTileNum], player];
+                newTileNumsPlayersMap[newTileNum] = [...(newTileNumsPlayersMap[newTileNum] ?? []), player];
 
                 player.tileNum += (1 * playerTileObj.direction);
                 totalMoneyChange += (1 * playerTileObj.direction);
+
+                if (player.tileNum === playerTileObj.tileNum) {
+                    playersToRemove.push(player.name);
+                }
             }
                             
             for (const tileNum of Object.keys(tileNumToOccupiedMap)) {
@@ -212,7 +210,7 @@ export default class Game {
             playersToMove = playersToMove.filter((checkPlayer) => !playersToRemove.some((playerName) => checkPlayer.name === playerName));
         }
 
-        // await sleep(350);
+        await sleep(680);
     }
 
     /**
