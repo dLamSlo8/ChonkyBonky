@@ -1,4 +1,4 @@
-import { JAIL_CENTER_POSITION, PLAYER_SIZE_PX } from "../util.js";
+import { PLAYER_SIZE_PX } from "../util.js";
 
 export default class Jail {
     constructor(game) {

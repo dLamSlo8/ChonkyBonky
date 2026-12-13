@@ -56,8 +56,6 @@ export const PLAYER_MOVEMENT_TRANSITION_MS = 200;
 
 export const PLAYER_NAMES = ['Andy', 'David', 'Derek'];
 
-export const JAIL_CENTER_POSITION = {x: 749, y: 543};
-
 export const TURNS_IN_JAIL = 3;
 
 export const LEAVE_JAIL_ROLL_RESULTS = [6, 7, 67];
