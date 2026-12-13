@@ -293,21 +293,6 @@ export const htmlModalQuiz = (htmlTitleContainer, htmlContent) => `
     </div>
 `;
 
-export const htmlModalQuizResultContent = (quiz, resultFlavorText, stopwatchTime) => `
-    <div class="c-game-result-section">
-        <div class="c-quiz__result-header-section">
-            <img class="c-player-img" src="/img/game/${quiz.player.name.toLowerCase()}-piece.png" alt="${quiz.player.name} piece" />
-            <h3 class="c-quiz__result-header">You answered ${quiz.score} out of ${quiz.questionArr.length} questions correctly${stopwatchTime ? `, in ${stopwatchTime}` : ''}. ${resultFlavorText ?? ''}</h3>
-        </div>
-        ${
-            quiz.scoreTriggers?.[quiz.score] ? `
-                <p class="c-quiz__result-effect"><strong>Effect:</strong> ${quiz.scoreTriggers[quiz.score].effectText}</p>
-            ` : ''
-        }
-        <button class="c-btn js-quiz__continue" data-variant="active">Continue</button>
-    </div>
-`;
-
 export const htmlWordError = (error) => `
     <div class="c-error-block">
         <p class="text-black font-bold">Wordle Temporarily Unavailable</p>

@@ -1,4 +1,4 @@
-import { htmlModalQuiz, htmlModalQuizBaseContent, htmlModalQuizBaseHeader, htmlModalQuizQuestion, htmlModalQuizResultContent } from '../html-blocks.js';
+import { htmlGameResultContent, htmlModalQuiz, htmlModalQuizBaseContent, htmlModalQuizBaseHeader, htmlModalQuizQuestion } from '../html-blocks.js';
 import allQuizData from '../quiz-data/index.js';
 import { waitForDOMUpdate, sleep } from '../util.js';
 import Stopwatch from './stopwatch.js';
@@ -149,9 +149,13 @@ export default class Quiz {
                 resultTextType = 'positive';
             }
             
-            let resultFlavorText = this.resultText[resultTextType][Math.floor(Math.random() * this.resultText[resultTextType].length)];
-
-            quizContentContainerEle.innerHTML = htmlModalQuizResultContent(this, resultFlavorText, withStopwatch ? Stopwatch.format(quizStopwatch.elapsedMS, true) : null);
+            const resultFlavorText = this.resultText[resultTextType][Math.floor(Math.random() * this.resultText[resultTextType].length)];
+            const formattedStopwatchTime = withStopwatch ? Stopwatch.format(quizStopwatch.elapsedMS, true) : null;
+            quizContentContainerEle.innerHTML = htmlGameResultContent({
+                player: this.player,
+                heading: `You answered ${this.score} out of ${this.questionArr.length} questions correctly${formattedStopwatchTime ? `, in ${formattedStopwatchTime}` : ''}. ${resultFlavorText ?? ''}`,
+                effectText: this.scoreTriggers?.[this.score].effectText
+            });
             quizContentContainerEle.removeAttribute('data-invisible');
 
             const quizTitleEle = this.uiEngine.dialogSlotEle.querySelector('.js-quiz__title');
@@ -160,7 +164,7 @@ export default class Quiz {
 
             await waitForDOMUpdate();
 
-            const quizResultContinueEle = this.uiEngine.dialogSlotEle.querySelector('.js-quiz__continue');
+            const quizResultContinueEle = this.uiEngine.dialogSlotEle.querySelector('.js-game-continue');
             const thisQuiz = this;
 
             quizResultContinueEle.addEventListener('click', async (e) => {
