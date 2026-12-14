@@ -1,5 +1,5 @@
 import { htmlPlayerStateTooltip, htmlPlayerTileConsume } from "../html-blocks.js";
-import { DEFAULT_MAX_ROLL, waitForDOMUpdate, sleep } from "../util.js";
+import { DEFAULT_MAX_ROLL, DEFAULT_MIN_ROLL, waitForDOMUpdate, sleep } from "../util.js";
 
 export default class Player {
     /* 
@@ -41,7 +41,7 @@ export default class Player {
     get tileNum() {
         return this._tileNum;
     }
-    
+
     set position(position) {
         document.documentElement.style.setProperty(`--player-${this.name.toLowerCase()}-position-x`, `${position.x}px`);
         document.documentElement.style.setProperty(`--player-${this.name.toLowerCase()}-position-y`, `${position.y}px`);

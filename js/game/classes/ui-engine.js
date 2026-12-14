@@ -285,11 +285,11 @@ export default class UIEngine {
                     if (playerState.rollRange.minValue) {
                         const retArr = [];
 
-                        for (let val = minValue; val < playerState.rollRange.minValue + playerState.rollRange.numValues; val++) {
+                        for (let val = playerState.rollRange.minValue; val < playerState.rollRange.minValue + playerState.rollRange.numValues; val++) {
                             retArr.push(val);
                         }
 
-                        return [...retArr, 67];
+                        return [...retArr];
                     }
 
                     return playerState.rollRange.exact ? [...playerState.rollRange.exact] : [];
@@ -431,7 +431,6 @@ export default class UIEngine {
                 }, 300);
             }, { once: true });
 
-            console.log(tile.animationSpeed?.cardAlreadyDiscovered?.resolveMS);
             setTimeout(() => {
                 resolve();
             }, tile.animationSpeed?.cardAlreadyDiscovered?.resolveMS ?? DEFAULT_CARD_ALREADY_DISCOVERED_RESOLVE_MS); // Default is 4000ms.
@@ -664,10 +663,10 @@ export default class UIEngine {
                 let delay = 50;
 
                 async function tick() {
+                    await nextFrame();
                     const value = rollValues[i];
 
                     numberEle.textContent = value;
-                    await nextFrame();
 
                     if (delay > 300 && value === rollResult) {
                         return resolve();

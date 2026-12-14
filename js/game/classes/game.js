@@ -50,9 +50,9 @@ export default class Game {
     }
 
     set moneyRaised(money) {
-        this._moneyRaised = money;
+        this._moneyRaised = Math.max(money, 0);
 
-        UIEngine.renderMoneyRaised(this.moneyRaisedEle, money);
+        UIEngine.renderMoneyRaised(this.moneyRaisedEle, Math.max(money, 0));
     }
 
     get moneyRaised() {
@@ -70,11 +70,15 @@ export default class Game {
     }
 
     getClosestPlayer(player, tileLimit) {
-        const otherPlayers = this.getOtherPlayers();
+        const otherPlayers = this.getOtherPlayers(player.name);
         let smallestDistance = 1000;
         let retPlayer = null;
 
         for (const comparePlayer of otherPlayers) {
+            if (comparePlayer.playerState[0]?.isJail) {
+                continue;
+            }
+            
             const distance = this.getDistanceBetweenPlayers(player, comparePlayer);
 
             if (distance === smallestDistance && comparePlayer.tileNum >= retPlayer.tileNum) { // Need to tie-break with player further ahead.
@@ -245,7 +249,7 @@ export default class Game {
         const playerData = this.players[playerName];
         
         if (playerData.tileNum === tileNum || playerData.playerState[0]?.isJail) {
-            return;
+            return {};
         }
 
         let isInitialMove = true;
@@ -307,7 +311,7 @@ export default class Game {
             }
         }
 
-        await sleep(350); // Still want to sleep a lil at the end to account for tile transition.
+        await sleep(500); // Still want to sleep a lil at the end to account for tile transition.
         return {
             updatedPlayerState
         };
@@ -369,6 +373,10 @@ export default class Game {
         return new Promise((resolve) => {
             const player = this.players[playerName];
             const currTile = this.tiles[player.tileNum - 1];
+
+            if (!player.playerState[0]?.isJail) {
+                return ;
+            }
 
             currTile.playersOccupied = [...currTile._playersOccupied, playerName];
 
