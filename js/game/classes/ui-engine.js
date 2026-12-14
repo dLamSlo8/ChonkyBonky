@@ -103,7 +103,7 @@ export default class UIEngine {
     async renderPlayerRoll(isInitial) {
         if (!isInitial) {
             console.log('sleeping');
-            await sleep(750);
+            await sleep(500);
         }
 
         const playerName = this.game.playerOrder[this.game.turnNum - 1];
@@ -319,6 +319,12 @@ export default class UIEngine {
 
             closeButton.addEventListener('click', async () => {
                 this.dialogAPI.hide('hide-manual');
+                tile.triggerSound?.once('fade', function() {
+                    tile.triggerSound?.stop();
+                    tile.triggerSound?.volume(1);
+                });
+                tile.triggerSound?.fade(1, 0, 300);
+                
                 await sleep(300);
                 resolve();
             }, { once: true });
@@ -371,8 +377,15 @@ export default class UIEngine {
                 cardTimerProgressEle.style.setProperty('--card-disappear-speed', `${tile.animationSpeed.cardAlreadyDiscovered.disappearMS}ms`);
             }
 
+            tile.triggerSound?.play();
+
             cardTimerProgressEle.addEventListener('transitionend', function(e) {
                 cardDisplayEle.setAttribute('data-invisible', '');
+                tile.triggerSound?.once('fade', function() {
+                    tile.triggerSound?.stop();
+                    tile.triggerSound?.volume(1);
+                });
+                tile.triggerSound?.fade(1, 0, 300);
 
                 setTimeout(() => {
                     cardDisplayEle.querySelector('.js-card')?.remove();
@@ -383,7 +396,6 @@ export default class UIEngine {
             }, { once: true });
 
             setTimeout(() => {
-                console.log('resolved');
                 resolve();
             }, tile.animationSpeed?.cardAlreadyDiscovered?.resolveMS ?? DEFAULT_CARD_ALREADY_DISCOVERED_RESOLVE_MS); // Default is 4000ms.
         });

@@ -38,7 +38,7 @@ export default class Game {
         this._roundNum = roundNum;
 
         if (roundNum < Minigame.ROUND_NUM_PARAMS.start) {
-            UIEngine.renderRoundsUntilMinigame(this.roundsUntilMinigameEle, Minigame.ROUND_NUM_PARAMS - roundNum);
+            UIEngine.renderRoundsUntilMinigame(this.roundsUntilMinigameEle, Minigame.ROUND_NUM_PARAMS.start - roundNum);
         }
         else {
             UIEngine.renderRoundsUntilMinigame(this.roundsUntilMinigameEle, Minigame.ROUND_NUM_PARAMS.interval - ((roundNum - Minigame.ROUND_NUM_PARAMS.start) % Minigame.ROUND_NUM_PARAMS.interval));
@@ -71,14 +71,17 @@ export default class Game {
 
     getClosestPlayer(player, tileLimit) {
         const otherPlayers = this.getOtherPlayers();
-        let largestDistance = 0;
+        let smallestDistance = 1000;
         let retPlayer = null;
 
         for (const comparePlayer of otherPlayers) {
             const distance = this.getDistanceBetweenPlayers(player, comparePlayer);
 
-            if (distance > largestDistance && (!tileLimit || distance <= tileLimit)) {
-                largestDistance = distance;
+            if (distance === smallestDistance && comparePlayer.tileNum >= retPlayer.tileNum) { // Need to tie-break with player further ahead.
+                retPlayer = comparePlayer;
+            }
+            else if (distance < smallestDistance && (!tileLimit || distance <= tileLimit)) {
+                smallestDistance = distance;
                 retPlayer = comparePlayer;
             }
         }

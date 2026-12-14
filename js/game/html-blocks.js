@@ -371,7 +371,7 @@ export const htmlPlayerStateTooltip = ({
     rollBuff,
     rollDebuff
 }) => `
-    ${numSkip ? `<li class="c-player-state"><img src="/img/game/status-effects/Jail.png" alt="Jail icon" /><span>: ${numSkip ?? 0}</span></li>` : ''}
+    ${numSkip ? `<li class="c-player-state"><img src="/img/game/status-effects/Skip.png" alt="Skip icon" /><span>: ${numSkip ?? 0}</span></li>` : ''}
     ${numJail ? `<li class="c-player-state"><img src="/img/game/status-effects/Jail.png" alt="Jail icon" /><span>: ${numJail ?? 0}</span></li>` : ''}
     ${Object.keys(tileCountMap).map((tileName) => `
         <li class="c-player-state">

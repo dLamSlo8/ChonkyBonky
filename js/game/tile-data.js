@@ -345,7 +345,7 @@ export const tileEffectMap = {
     },
     "Wordle": {
         description: 'Wordle',
-        effectText: 'Play a game of Wordle. If you get the word, move forwards 3 tiles. If not, go to jail. Add $1 for every score you get.',
+        effectText: 'Play a game of Wordle, with a 90-second time limit. If you get the word, move forwards 3 tiles. If not, go to jail. Add $2 for every score you get.',
         animationSpeed: {
             cardAlreadyDiscovered: {
                 disappearMS: 6000,
@@ -382,7 +382,16 @@ export const tileEffectMap = {
                 }
             });
 
-            const results = await wordleGame.run(true);
+            const results = await wordleGame.run(true, false, {
+                durationMS: 90000,
+                onComplete: async (resolve) => {
+                    if (!wordleGame.gameEnded) {
+                        resolve(await wordleGame.endGame(false));
+                    }
+                }
+            });
+
+            game.moneyRaised += results.score * 2;
             console.log(results);
         }
     },
@@ -403,10 +412,53 @@ export const tileEffectMap = {
             newStatus.add('vomit');
             currentTile.status = newStatus;
         }
+    },
+    "Derek Sleeping": {
+        description: "Derek goes to sleep watching anime with Andy and David. He wakes up groggy and confused.",
+        effectText: "The player with the Derek piece skips their next turn, and on the following turn, they can only roll between 1 and 3.",
+        triggerSoundURL: '/SFX/sleep/mario-sleeping.mp3',
+        fullImageData: {
+            padding: '2rem 2rem 2.2rem 2rem',
+            smallPadding: '2rem 1.2rem 1.2rem 1.8rem'
+        },
+        trigger: async function(player, uiEngine, game) {
+            const derekPlayer = game.getPlayer('Derek');
+
+            await derekPlayer.addPlayerState([
+                {
+                    isSkip: true,
+                    tile: this
+                },
+                {
+                    rollRange: {
+                        minValue: 1,
+                        numValues: 3
+                    },
+                    tile: this
+                }
+            ])
+        }
+    },
+    "Ruffles": {
+        description: "Time to walk Ruffles, but he seems to want to sniff something over there.",
+        effectText: "Your next dice roll becomes -3 to 3 (-3, -2, -1, 0, 1, 2, 3).",
+        triggerSoundURL: '/SFX/ruffles/dog-whimper.mp3',
+        trigger: async function(player, uiEngine, game) {
+            await player.addPlayerState([
+                {
+                    rollRange: {
+                        minValue: -3,
+                        numValues: 7
+                    },
+                    tile: this
+                }
+            ]);
+        }
     }
 };
 
 export default [
+    "Derek Sleeping",
     "Wordle",
     "King of the Hill - Cotton Hill",
     "Heroes of the Storm - Lili",

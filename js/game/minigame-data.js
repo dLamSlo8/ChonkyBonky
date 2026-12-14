@@ -127,7 +127,8 @@ export default [
         versusType: 1, // 1v2 - 1 = 1v1v1
         description: `
             <ul class="c-minigame__description">
-                <li>All players will take part in Wordle with the same word. Your ranking is determined by your final game score, then the amount of turns used to reach that score, and finally, the time you spent in the game.</li>
+                <li>All players will take part in Wordle with the same word, with a 90-second time limit.</li>
+                <li>Your ranking is determined by your final game score, then the amount of turns used to reach that score, and finally, the remaining time on the clock.</li>
                 <li>Each word you guess will be given a score, from 0-10. For every letter in the correct position, you get 2 points, and incorrect, 1.</li>
                 <li>Your overall score for the game is determined by your best guess.</li>
                 <li>You may click the "Forfeit" button to leave the game early, and your score will be determined by your best guess until that point.</li>
@@ -153,7 +154,14 @@ export default [
             let minigameResults = [];
 
             for (const wordle of playerWordles) {
-                const result = await wordle.run(true, true);
+                const result = await wordle.run(true, true, {
+                    durationMS: 90000,
+                    onComplete: async (resolve) => {
+                        if (!wordle.gameEnded) {
+                            resolve(await wordle.endGame(false));
+                        }
+                    }
+                });
 
                 minigameResults.push(result);
             }
@@ -168,7 +176,7 @@ export default [
                 return result1.turns - result2.turns;
             }
             else {
-                return result1.timeMS - result2.timeMS;
+                return result2.timeMS - result1.timeMS;
             }
         },
         checkResultsEqual(result1, result2) {

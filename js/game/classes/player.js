@@ -134,6 +134,7 @@ export default class Player {
             const rollRange = playerStateObj.rollRange;
             const maxRollValue = rollRange.minValue && rollRange.numValues ? (rollRange.minValue + rollRange.numValues - 1) : Math.max(...rollRange.exact);
             const minRollValue = rollRange.minValue ?? Math.min(...rollRange.exact);
+            const rollRangeAddText = playerStateObj.rollRangeAdd
 
             if (maxRollValue < DEFAULT_MAX_ROLL || (maxRollValue === DEFAULT_MAX_ROLL && minRollValue < DEFAULT_MIN_ROLL)) {
                 rollRangeText = rollRange.exact ? `Range: ${rollRange.exact.reduce((acc, val, idx) => `${acc}${idx !== 0 ? ', ' : ''}${val}`, '')}` : `Range: ${minRollValue} to ${maxRollValue}`;
@@ -153,8 +154,10 @@ export default class Player {
      * rollRange?: { 
      *  minValue?: number,
      *  numValues?: number,
-     *  exact: number[]
-     * }
+     *  exact?: number[]
+     *  add?: number[] // Add numbers to the base range
+     * },
+     * rollFn?: () => void,
      * tile?: Tile,
      * icon?: "dice-up" | "dice-down" | "armor",
      * tileEffect?: "positive" | "negative" }[]} editsArr 
@@ -167,13 +170,32 @@ export default class Player {
             let hasSkip = false;
 
             console.log(this.name);
-            console.log(newPlayerState);
+            console.log("Old player state: ", newPlayerState);
 
             for (let idx = 0; idx < editsArr.length; idx++) {
                 const edit = editsArr[idx];
-                const currPlayerState = newPlayerState[idx];
+                let currPlayerState = newPlayerState[idx];
 
-                console.log(currPlayerState);
+                // When replacing rollRange, need to find previous tile affecting rollRange and delete it from either buffTiles or debuffTiles.
+                if (edit.rollRange) {
+                    const existingRollRangeTile = currPlayerState?.rollRange?.tile;
+
+                    if (existingRollRangeTile) { // Search buffTiles then debuffTiles
+                        let foundTileIdx = null;
+
+                        foundTileIdx = currPlayerState?.buffTiles?.findIndex((compareTile) => existingRollRangeTile.name === compareTile.name);
+
+                        if (foundTileIdx === undefined || foundTileIdx === -1) {
+                            foundTileIdx = currPlayerState.debuffTiles.findIndex((compareTile) => existingRollRangeTile.name === compareTile.name);
+                            
+                            currPlayerState.debuffTiles.splice(foundTileIdx, 1);
+                        }
+                        else {
+                            currPlayerState.buffTiles.splice(foundTileIdx, 1);
+                        }
+                    }
+                }
+
                 if (edit.isSkip) {
                     hasSkip = true;
                 }
@@ -216,7 +238,15 @@ export default class Player {
                         rollMultiplier: (currPlayerState?.rollMultiplier ?? 1) * edit.rollMultiplier
                     }),
                     ...(edit.rollRange && {
-                        rollRange: edit.rollRange
+                        rollRange: {
+                            ...edit.rollRange,
+                            ...(edit.tile && {
+                                tile: edit.tile
+                            })
+                        },
+                        ...(edit.rollRange.add && {
+                            rollRangeAdd: edit.rollRange.add
+                        })
                     }),
                     ...(isBuff && edit.tile && !currPlayerState?.buffTiles?.some((tile) => tile.name === edit.tile.name) && {
                         buffTiles: [...(currPlayerState?.buffTiles ?? []), edit.tile]
@@ -225,7 +255,7 @@ export default class Player {
                         debuffTiles: [...(currPlayerState?.debuffTiles ?? []), edit.tile]
                     })
                 };
-
+                
                 if (currPlayerState) {
                     newPlayerState[idx] = newState;
                 }
@@ -233,48 +263,81 @@ export default class Player {
                     newPlayerState.push(newState);
                 }
             }
-
-
-            const tile = editsArr[0]?.tile;
-            const icon = editsArr[0]?.icon;
+            
             const tileConsumeEle = this.htmlEle.querySelector('.js-player__tile-consume');
+            const playerImgEffectMaskEle = this.htmlEle.querySelector('.js-player-img__effect-mask');
 
-            if (tile || icon) {
-                this.htmlEle.style.setProperty('z-index', '4');
-                tileConsumeEle.innerHTML = htmlPlayerTileConsume(icon ? `/img/game/${icon}.png` : (tile.effectImageURL ?? tile.imageURL));
+            await (() => {
+                return new Promise(async (resolve) => {
+                    const tile = editsArr[0]?.tile;
+                    const icon = editsArr[0]?.icon;
+
+                    if (tile || icon) {
+                        this.htmlEle.style.setProperty('z-index', '1');
+                        tileConsumeEle.innerHTML = htmlPlayerTileConsume(icon ? `/img/game/${icon}.png` : (tile.effectImageURL ?? tile.imageURL));
+                        
+                        await waitForDOMUpdate();
+
+                        const tileToConsumeEle = this.htmlEle.querySelector('.js-player__tile-to-consume');
+
+                        tileToConsumeEle.addEventListener('animationend', () => {
+                            this.htmlEle.style.removeProperty('z-index');
+                            tileConsumeEle.innerHTML = '';
+                        }, { once: true });
+
+                        await sleep(1000);
+                    }
+
+
+                    if (hasBuff) {
+                        playerImgEffectMaskEle.addEventListener('animationend', async () => {
+                            if (hasDebuff) {
+                                playerImgEffectMaskEle.addEventListener('animationend', () => {
+                                    playerImgEffectMaskEle.removeAttribute('data-color');
+                                    resolve();
+                                }, { once: true });
+
+                                playerImgEffectMaskEle.removeAttribute('data-color');
+                                playerImgEffectMaskEle.setAttribute('data-color', 'red');
+                            }
+                            else {
+                                playerImgEffectMaskEle.removeAttribute('data-color');
+                                resolve();
+                            }
+                        }, { once: true });
+
+                        playerImgEffectMaskEle.setAttribute('data-color', 'green');
+                    }
+                    else if (hasDebuff) {
+                        playerImgEffectMaskEle.addEventListener('animationend', () => {
+                            playerImgEffectMaskEle.removeAttribute('data-color');
+                            console.log('resolved');
+                            resolve();
+                        }, { once: true });
+
+                        playerImgEffectMaskEle.setAttribute('data-color', 'red');
+                    }
+                })
+            })();
+            
+            if (hasSkip) {
+                const tileConsumeEle = this.htmlEle.querySelector('.js-player__tile-consume');
+                const playerImgEffectMaskEle = this.htmlEle.querySelector('.js-player-img__effect-mask');
+
+                this.htmlEle.style.setProperty('z-index', '1');
+                tileConsumeEle.innerHTML = htmlPlayerTileConsume('/img/game/status-effects/Skip.png');
+                
                 await waitForDOMUpdate();
 
                 const tileToConsumeEle = this.htmlEle.querySelector('.js-player__tile-to-consume');
+
                 tileToConsumeEle.addEventListener('animationend', () => {
                     this.htmlEle.style.removeProperty('z-index');
                     tileConsumeEle.innerHTML = '';
                 }, { once: true });
 
                 await sleep(1000);
-            }
-
-            const playerImgEffectMaskEle = this.htmlEle.querySelector('.js-player-img__effect-mask');
-
-            if (hasBuff) {
-                playerImgEffectMaskEle.addEventListener('animationend', async () => {
-                    if (hasDebuff) {
-                        playerImgEffectMaskEle.addEventListener('animationend', () => {
-                            playerImgEffectMaskEle.removeAttribute('data-color');
-                            resolve();
-                        }, { once: true });
-
-                        playerImgEffectMaskEle.removeAttribute('data-color');
-                        playerImgEffectMaskEle.setAttribute('data-color', 'red');
-                    }
-                    else {
-                        playerImgEffectMaskEle.removeAttribute('data-color');
-                        resolve();
-                    }
-                }, { once: true });
-
-                playerImgEffectMaskEle.setAttribute('data-color', 'green');
-            }
-            else if (hasDebuff) {
+                
                 playerImgEffectMaskEle.addEventListener('animationend', () => {
                     playerImgEffectMaskEle.removeAttribute('data-color');
                     resolve();
@@ -282,15 +345,11 @@ export default class Player {
 
                 playerImgEffectMaskEle.setAttribute('data-color', 'red');
             }
-            else if (hasSkip) {
-                playerImgEffectMaskEle.addEventListener('animationend', () => {
-                    playerImgEffectMaskEle.removeAttribute('data-color');
-                    resolve();
-                }, { once: true });
-
-                playerImgEffectMaskEle.setAttribute('data-color', 'red');
+            else {
+                resolve();
             }
 
+            console.log("New player state: ", newPlayerState);
             this.playerState = newPlayerState;
         })
     }
@@ -301,7 +360,6 @@ export default class Player {
         const numJail = this.playerState.filter(({ isJail }) => isJail).length;
         const buffText = this.getBuffText(this.playerState[0]);
         const debuffText = this.getDebuffText(this.playerState[0]);
-
         console.log(this.playerState);
         let tileCountMap = {};
 
