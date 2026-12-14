@@ -17,7 +17,7 @@ export default [
                 <li>
                     <span>Ranking effects are as follows:</span>
                     <ul>
-                        <li>1st place: Move forward 3 tiles + random reward.</li>
+                        <li>1st place: Move forward 3 tiles + remove all skips and jails + random reward.</li>
                         <li>2nd place: Move forwards 2 tiles.</li>
                         <li>3rd place: Move backwards 2 tiles.</li>
                     </ul>
@@ -83,10 +83,10 @@ export default [
                 <li>
                     <span>The effects of the quiz-taker's score are as follows:</span>
                     <ul>
-                        <li>0/3 - Quiz-taker moves back 2 tiles and immediately goes to jail. Other players move forwards 3 tiles, and one of them will get a random reward.</li>
+                        <li>0/3 - Quiz-taker moves back 2 tiles and immediately goes to jail. Other players move forwards 3 tiles, and one of them will get a random reward and remove all skips and jails.</li>
                         <li>1/3 - Quiz-taker moves back 2 tiles. Other players move forward 2 tiles.</li>
                         <li>2/3 - Quiz-taker moves forward 2 tiles. Other players move backwards 2 tiles.</li>
-                        <li>3/3 - Quiz-taker moves forwards 3 tiles + random reward. Other players move backwards 3 tiles.</li>
+                        <li>3/3 - Quiz-taker moves forwards 3 tiles + remove all skips and jails + random reward. Other players move backwards 3 tiles.</li>
                     </ul>
                 </li>
             </ul>
@@ -137,7 +137,7 @@ export default [
                 <li>
                     <span>Ranking effects are as follows:</span>
                     <ul>
-                        <li>1st place: Move forward 3 tiles + random reward.</li>
+                        <li>1st place: Move forward 3 tiles + remove all skips and jails + random reward.</li>
                         <li>2nd place: Move forwards 2 tiles.</li>
                         <li>3rd place: Move backwards 2 tiles.</li>
                     </ul>
@@ -198,9 +198,9 @@ export default [
                 <li>
                     <span>The effects of the Wordle player's score are as follows:</span>
                     <ul>
-                        <li>0-4 - Wordle player moves back 2 tiles and immediately goes to jail. Other players move forwards 3 tiles, and one of them will get a random reward.</li>
+                        <li>0-4 - Wordle player moves back 2 tiles and immediately goes to jail. Other players move forwards 3 tiles, and one of them will get a random reward and remove all skips and jails.</li>
                         <li>5-9 - Wordle player moves forward 2 tiles. Other players move backwards 2 tiles.</li>
-                        <li>10  - Wordle player moves forwards 3 tiles + random reward. Other players move backwards 3 tiles.</li>
+                        <li>10  - Wordle player moves forwards 3 tiles + remove all skips and jails + random reward. Other players move backwards 3 tiles.</li>
                     </ul>
                 </li>
             </ul>

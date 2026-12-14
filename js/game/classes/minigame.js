@@ -45,7 +45,7 @@ export default class Minigame {
     }
 
     static #minigameFreeForAllEffects = [
-        'Move forwards 3 tiles + random reward',
+        'Move forwards 3 tiles + remove all skips and jails + random reward',
         'Move forwards 2 tiles',
         'Move backwards 2 tiles'
     ];
@@ -67,7 +67,7 @@ export default class Minigame {
                 twoP: {
                     move: 3,
                     text: 'Move forwards 3 tiles',
-                    textAdd: ' + (possible) random reward.'
+                    textAdd: ' + (possible) random reward and remove all skips and jails.'
                 }
             }
         }
@@ -87,7 +87,7 @@ export default class Minigame {
             return {
                 oneP: {
                     move: 3,
-                    text: 'Move forwards 3 tiles',
+                    text: 'Move forwards 3 tiles + remove all skips and jails',
                     textAdd: ' + random reward.'
                 },
                 twoP: {
@@ -108,7 +108,7 @@ export default class Minigame {
                 twoP: {
                     move: 3,
                     text:'Move forwards 3 tiles',
-                    textAdd: ' + (possible) random reward.'
+                    textAdd: ' + (possible) random reward and remove all skips and jails.'
                 }
             },
             1: {
@@ -134,7 +134,7 @@ export default class Minigame {
             3: {
                 oneP: {
                     move: 3,
-                    text: 'Move forwards 3 tiles',
+                    text: 'Move forwards 3 tiles  + remove all skips and jails',
                     textAdd: ' + random reward.'
                 },
                 twoP: {
@@ -630,18 +630,17 @@ export default class Minigame {
                     playerNumTilesMap[player.name] = scoreEffects.twoP.move;
                 }
 
-                let scoreMultiplier;
+                this.uiEngine.game.moneyRaised += money;
 
-                switch (this.type) {
-                    case 'quiz':
-                        scoreMultiplier = Quiz.MONEY_MULTIPLIER;
-                        break;
-                    case 'wordle':
-                        scoreMultiplier = Wordle.MONEY_MULTIPLIER;
-                        break;
+                const winningPlayerState = [...rewardWinner.playerState];
+
+                for (const playerState of winningPlayerState) {
+                    delete playerState.isJail;
+                    delete playerState.isSkip;
                 }
 
-                this.uiEngine.game.moneyRaised += money;
+                rewardWinner.playerState = winningPlayerState;
+                this.uiEngine.game.removePlayerFromJail(rewardWinner.name);
 
                 await waitForDOMUpdate();
                 await sleep(300);
@@ -834,7 +833,7 @@ export default class Minigame {
                     })
                 })();
 
-                this.results[0].effectText = `Move forward 3 tiles + ${rewardItem.text[0].toLowerCase()}${rewardItem.text.slice(1)}`
+                this.results[0].effectText = `Move forward 3 tiles + remove all skips and jails + ${rewardItem.text[0].toLowerCase()}${rewardItem.text.slice(1)}`
                 
                 switch (this.type) {
                     case 'wordle':
@@ -872,11 +871,22 @@ export default class Minigame {
 
                     this.uiEngine.game.moneyRaised += money;
 
+                    const winningPlayer = this.results[0].player;
+                    const winningPlayerState = [...winningPlayer.playerState];
+
+                    for (const playerState of winningPlayerState) {
+                        delete playerState.isJail;
+                        delete playerState.isSkip;
+                    }
+
+                    winningPlayer.playerState = winningPlayerState;
+                    this.uiEngine.game.removePlayerFromJail(winningPlayer.name);
+
                     await waitForDOMUpdate();
                     await sleep(300);
 
                     await this.uiEngine.game.movePlayersNumTiles(playerNumTilesMap);
-                    await rewardItem.trigger(this.results[0].player, this.uiEngine, this.uiEngine.game);
+                    await rewardItem.trigger(winningPlayer, this.uiEngine, this.uiEngine.game);
 
                     for (const playerName of this.uiEngine.game.playerOrder) {
                         this.uiEngine.game.players[playerName].updatePlayerStateTooltip();
