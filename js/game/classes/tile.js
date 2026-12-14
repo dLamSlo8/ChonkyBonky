@@ -1,5 +1,5 @@
 import { PLAYER_SIZE_PX } from '../util.js';
-
+import { htmlTileImg } from '../html-blocks.js';
 export default class Tile {
     /* 
         name* (string) - Tile name
@@ -16,7 +16,7 @@ export default class Tile {
 
         * - Visible in game tile cards.
     */
-    constructor(
+    constructor({
         name,
         num,
         description,
@@ -30,8 +30,11 @@ export default class Tile {
         pathEle,
         animationSpeed,
         effectImageURL,
-        fullImageData // { aspectRatio: string, padding: CSS string }
-    ) {
+        fullImageData, // { aspectRatio: string, padding: CSS string }
+        _playersOccupied,
+        _status,
+        triggerSound
+    }) {
         this.name = name;
         this.num = num;
         this.description = description;
@@ -41,14 +44,19 @@ export default class Tile {
         this.fullImageURL = fullImageURL;
         this.effectImageURL = effectImageURL;
         this.game = game;
-        this.status = []; // List of string statuses
+        this._status = _status ?? new Set(); // List of string statuses
         this.triggerCallback = triggerCallback;
         this.coords = coords;
         this.pathEle = pathEle;
         this.animationSpeed = animationSpeed;
-        this._playersOccupied = [];
+        this._playersOccupied = _playersOccupied ?? [];
         this.fullImageData = fullImageData;
+        this.triggerSound = triggerSound;
     }
+
+    static #STATUS_IMG_MAP = {
+        vomit: '/img/game/status-effects/Vomit.png'
+    };
 
 
     async trigger(playerName, uiEngine, game) {
@@ -57,12 +65,10 @@ export default class Tile {
     
     set playersOccupied(playerNameArr) {
         // Whenever players occupied is set, adjust all positions of players on said tile.
-        const occupants = playerNameArr.filter((name) => !this.game.players[name].playerState.isJailed);
+        for (let idx = 0; idx < playerNameArr.length; idx++) {
+            const playerData = this.game.players[playerNameArr[idx]];
 
-        for (let idx = 0; idx < occupants.length; idx++) {
-            const playerData = this.game.players[occupants[idx]];
-
-            switch (occupants.length) {
+            switch (playerNameArr.length) {
                 case 1:
                     playerData.position = {
                         x: this.coords.x,
@@ -87,5 +93,54 @@ export default class Tile {
         }
 
         this._playersOccupied = playerNameArr;
+    }
+
+    get playersOccupied() {
+        return this._playersOccupied;
+    }
+
+
+    set status(newStatus) {
+        const {x, y, width, height} = this.pathEle.getBBox();
+
+        const statusesRemoved = [...this._status].filter((statusStr) => !newStatus.has(statusStr));
+
+        console.log(newStatus);
+        console.log(statusesRemoved);
+        for (const status of statusesRemoved) {
+            const imageEle = this.game.gameBoardEle.querySelector(`image[href="${Tile.#STATUS_IMG_MAP[status]}"][clip-path="url(#tile-${this.num})"]`);
+
+            imageEle.remove();
+        }
+
+        for (const status of newStatus) {
+            this.game.gameBoardEle.insertAdjacentHTML('beforeend', htmlTileImg(Tile.#STATUS_IMG_MAP[status], this.num, {
+                x,
+                y,
+                width,
+                height
+            }));
+        }
+
+        this._status = newStatus;
+    } 
+
+    get status() {
+        return this._status;
+    }
+
+
+    static TILE_TRIGGER_MAP = { // All triggers should either return an object with block and updatedPlayerState, or just null.
+        bomb: async function(playerArr, uiEngine, game) {
+            return {
+                block: true,
+                updatedPlayerState: true
+            }
+        },
+        vomit: async function() {
+            return {
+                block: true
+            }
+        }
     }
 }

@@ -1,5 +1,5 @@
 import { htmlPlayerStateTooltip, htmlPlayerTileConsume } from "../html-blocks.js";
-import { DEFAULT_MAX_ROLL, waitForDOMUpdate, sleep } from "../util.js";
+import { DEFAULT_MAX_ROLL, DEFAULT_MIN_ROLL, waitForDOMUpdate, sleep } from "../util.js";
 
 export default class Player {
     /* 
@@ -21,13 +21,25 @@ export default class Player {
     ) {
         this.uuid = crypto.randomUUID();
         this.name = name;
-        this.tileNum = 0;
+        this._tileNum = 0;
         this.imageURL = imageURL;
         this._position = {x: 0, y: 0};
         this.htmlEle = document.querySelector(`.js-player[data-name="${name.toLowerCase()}"]`);
         this.rollRange = { min: 1, numValues: 7 };
-        this.turnState = []; // [{ tilesToAdd, tileMultiplier }]
+        this.persistentState = [];
         this._playerState = []; // [{ isSkip: boolean, isJail: boolean, rollMultiplier, rollRange }]
+    }
+
+    set tileNum(newTileNum) {
+        if (newTileNum === 41) {
+            this.htmlEle.setAttribute('data-perma-stacked', '');
+        }
+
+        this._tileNum = newTileNum;
+    }
+
+    get tileNum() {
+        return this._tileNum;
     }
 
     set position(position) {
@@ -38,16 +50,335 @@ export default class Player {
     }
 
     set playerState(playerState) {
-        // Update player state tooltips.
-        const stateWrapperEle = this.htmlEle.querySelector('.js-player__state-wrapper');
-        const numSkip = playerState.filter(({ isSkip }) => isSkip).length;
-        const numJail = playerState.filter(({ isJail }) => isJail).length;
-        const buffText = this.getBuffText(playerState[0]);
-        const debuffText = this.getDebuffText(playerState[0]);
+        this._playerState = playerState;
+    }
 
+    get playerState() {
+        return this._playerState;
+    }
+
+    get buffText() {
+        return this.getBuffText(this._playerState[0]);
+    }
+
+    get debuffText() {
+        return this.getDebuffText(this._playerState[0]);
+    }
+
+    getBuffText(playerStateObj) {
+        const withoutRollRangeKeys = Object.keys(playerStateObj ?? {}).filter((key) => ['rollAdd', 'rollMultiplier'].includes(key));
+        const withoutRollRange = withoutRollRangeKeys.reduce((acc, val, idx) => {
+            let valAppend = '';
+
+            switch (val) {
+                case 'rollAdd':
+                    const rollAdd = playerStateObj.rollAdd;
+
+                    if (rollAdd > 0) {
+                        valAppend = `+${rollAdd}`;
+                    }
+                    
+                    break;
+                case 'rollMultiplier':
+                    const rollMultiplier = playerStateObj.rollMultiplier;
+
+                    if (rollMultiplier > 1) {
+                        valAppend = `x${rollMultiplier}`
+                    }
+
+                    break;
+                default:
+                    break;
+            }
+            
+            return `${acc}${idx !== 0 && valAppend && acc ? ', ' : ''}${valAppend}`;
+        }, '');
+
+        let rollRangeText = '';
+
+        if (playerStateObj?.rollRange) {
+            const rollRange = playerStateObj.rollRange;
+            // If max roll value is greater than default max (7, defined in util), or if exact[] range includes anything greater than default max, then it's positive, otherwise negative.
+            // If max roll value is equal to default max, check to see if min value is greater than default min.
+            const maxRollValue = rollRange.minValue && rollRange.numValues ? (rollRange.minValue + rollRange.numValues - 1) : Math.max(...rollRange.exact);
+            const minRollValue = rollRange.minValue ?? Math.min(...rollRange.exact);
+
+            if (maxRollValue > DEFAULT_MAX_ROLL || (maxRollValue === DEFAULT_MAX_ROLL && minRollValue > DEFAULT_MIN_ROLL)) {
+                rollRangeText = rollRange.exact ? `Range: ${rollRange.exact.reduce((acc, val, idx) => `${acc}${idx !== 0 ? ', ' : ''}${val}`, '')}` : `Range: ${minRollValue} to ${maxRollValue}`;
+            }
+        }
+
+        return `${withoutRollRange}${withoutRollRange && rollRangeText ? ', ' : ''}${rollRangeText}`;
+    }
+
+    getDebuffText(playerStateObj) {
+        const withoutRollRangeKeys = Object.keys(playerStateObj ?? {}).filter((key) => ['rollAdd', 'rollMultiplier'].includes(key));
+        const withoutRollRange = withoutRollRangeKeys.reduce((acc, val, idx) => {
+            let valAppend = '';
+
+            switch (val) {
+                case 'rollAdd':
+                    const rollAdd = playerStateObj.rollAdd;
+
+                    if (rollAdd < 0) {
+                        valAppend = `-${rollAdd}`;
+                    }
+                    
+                    break;
+                case 'rollMultiplier':
+                    const rollMultiplier = playerStateObj.rollMultiplier;
+
+                    if (rollMultiplier < 1) {
+                        valAppend = `x${rollMultiplier}`;
+                    }
+
+                    break;
+                default:
+                    break;
+            }
+            
+            return `${acc}${idx !== 0 && valAppend && acc ? ', ' : ''}${valAppend}`;
+        }, '');
+
+        let rollRangeText = '';
+
+        if (playerStateObj?.rollRange) {
+            const rollRange = playerStateObj.rollRange;
+            const maxRollValue = rollRange.minValue && rollRange.numValues ? (rollRange.minValue + rollRange.numValues - 1) : Math.max(...rollRange.exact);
+            const minRollValue = rollRange.minValue ?? Math.min(...rollRange.exact);
+            const rollRangeAddText = playerStateObj.rollRangeAdd
+
+            if (maxRollValue < DEFAULT_MAX_ROLL || (maxRollValue === DEFAULT_MAX_ROLL && minRollValue < DEFAULT_MIN_ROLL)) {
+                rollRangeText = rollRange.exact ? `Range: ${rollRange.exact.reduce((acc, val, idx) => `${acc}${idx !== 0 ? ', ' : ''}${val}`, '')}` : `Range: ${minRollValue} to ${maxRollValue}`;
+            }
+        }
+
+        return `${withoutRollRange}${withoutRollRange && rollRangeText ? ', ' : ''}${rollRangeText}`;
+    }
+
+    /**
+     * 
+     * @param {{ 
+     * isSkip?: boolean, 
+     * isJail?: boolean, 
+     * rollAdd?: number, 
+     * rollMultiplier?: number, 
+     * rollRange?: { 
+     *  minValue?: number,
+     *  numValues?: number,
+     *  exact?: number[]
+     *  add?: number[] // Add numbers to the base range
+     * },
+     * rollFn?: () => void,
+     * tile?: Tile,
+     * icon?: "DiceUp" | "DiceDown" | "Armor",
+     * tileEffect?: "positive" | "negative" }[]} editsArr 
+     */
+    async addPlayerState(editsArr) {
+        return new Promise(async (resolve) => {
+            const newPlayerState = [...this.playerState];
+            let hasBuff = false;
+            let hasDebuff = false;
+            let hasSkip = false;
+
+            console.log(this.name);
+            console.log("Old player state: ", newPlayerState);
+
+            for (let idx = 0; idx < editsArr.length; idx++) {
+                const edit = editsArr[idx];
+                let currPlayerState = newPlayerState[idx];
+
+                // When replacing rollRange, need to find previous tile affecting rollRange and delete it from either buffTiles or debuffTiles.
+                if (edit.rollRange) {
+                    const existingRollRangeTile = currPlayerState?.rollRange?.tile;
+
+                    if (existingRollRangeTile) { // Search buffTiles then debuffTiles
+                        let foundTileIdx = null;
+
+                        foundTileIdx = currPlayerState?.buffTiles?.findIndex((compareTile) => existingRollRangeTile.name === compareTile.name);
+
+                        if (foundTileIdx === undefined || foundTileIdx === -1) {
+                            foundTileIdx = currPlayerState.debuffTiles.findIndex((compareTile) => existingRollRangeTile.name === compareTile.name);
+                            
+                            currPlayerState.debuffTiles.splice(foundTileIdx, 1);
+                        }
+                        else {
+                            currPlayerState.buffTiles.splice(foundTileIdx, 1);
+                        }
+                    }
+                }
+
+                if (edit.isSkip) {
+                    hasSkip = true;
+                }
+
+                const isBuff = Player.checkStatIsBuff('rollAdd', edit.rollAdd) === true 
+                    || Player.checkStatIsBuff('rollMultiplier', edit.rollMultiplier) === true 
+                    || Player.checkStatIsBuff('rollRange', edit.rollRange) === true
+                    || (edit.tileEffect && edit.tileEffect === 'positive')
+                    || (edit.icon && (edit.icon === "DiceUp" || edit.icon === "Armor"));
+
+                const isDebuff = Player.checkStatIsBuff('rollAdd', edit.rollAdd) === false 
+                    || Player.checkStatIsBuff('rollMultiplier', edit.rollMultiplier) === false 
+                    || Player.checkStatIsBuff('rollRange', edit.rollRange) === false
+                    || (edit.tileEffect && edit.tileEffect === 'negative')
+                    || (edit.icon && edit.icon === "DiceDown");
+
+
+                if (isBuff) {
+                    hasBuff = true;
+                }
+
+                if (isDebuff) {
+                    hasDebuff = true;
+                }
+
+                let newState = {
+                    ...(currPlayerState && {
+                        ...currPlayerState
+                    }),
+                    ...(edit.isSkip && {
+                        isSkip: true
+                    }),
+                    ...(edit.isJail && {
+                        isJail: true
+                    }),
+                    ...(edit.rollAdd && {
+                        rollAdd: (currPlayerState?.rollAdd ?? 0) + edit.rollAdd
+                    }),
+                    ...(edit.rollMultiplier && {
+                        rollMultiplier: (currPlayerState?.rollMultiplier ?? 1) * edit.rollMultiplier
+                    }),
+                    ...(edit.rollRange && {
+                        rollRange: {
+                            ...edit.rollRange,
+                            ...(edit.tile && {
+                                tile: edit.tile
+                            })
+                        },
+                        ...(edit.rollRange.add && {
+                            rollRangeAdd: edit.rollRange.add
+                        })
+                    }),
+                    ...(isBuff && edit.tile && !currPlayerState?.buffTiles?.some((tile) => tile.name === edit.tile.name) && {
+                        buffTiles: [...(currPlayerState?.buffTiles ?? []), edit.tile]
+                    }),
+                    ...(isDebuff && edit.tile && !currPlayerState?.debuffTiles?.some((tile) => tile.name === edit.tile.name) && {
+                        debuffTiles: [...(currPlayerState?.debuffTiles ?? []), edit.tile]
+                    })
+                };
+                
+                if (currPlayerState) {
+                    newPlayerState[idx] = newState;
+                }
+                else {
+                    newPlayerState.push(newState);
+                }
+            }
+            
+            const tileConsumeEle = this.htmlEle.querySelector('.js-player__tile-consume');
+            const playerImgEffectMaskEle = this.htmlEle.querySelector('.js-player-img__effect-mask');
+
+            await (() => {
+                return new Promise(async (resolve) => {
+                    const tile = editsArr[0]?.tile;
+                    const icon = editsArr[0]?.icon;
+
+                    if (tile || icon) {
+                        this.htmlEle.style.setProperty('z-index', '1');
+                        tileConsumeEle.innerHTML = htmlPlayerTileConsume(icon ? `/img/game/status-effects/${icon}.png` : (tile.effectImageURL ?? tile.imageURL));
+                        
+                        await waitForDOMUpdate();
+
+                        const tileToConsumeEle = this.htmlEle.querySelector('.js-player__tile-to-consume');
+
+                        tileToConsumeEle.addEventListener('animationend', () => {
+                            this.htmlEle.style.removeProperty('z-index');
+                            tileConsumeEle.innerHTML = '';
+                        }, { once: true });
+
+                        await sleep(1000);
+                    }
+
+
+                    if (hasBuff) {
+                        playerImgEffectMaskEle.addEventListener('animationend', async () => {
+                            if (hasDebuff) {
+                                playerImgEffectMaskEle.addEventListener('animationend', () => {
+                                    playerImgEffectMaskEle.removeAttribute('data-color');
+                                    resolve();
+                                }, { once: true });
+
+                                playerImgEffectMaskEle.removeAttribute('data-color');
+                                playerImgEffectMaskEle.setAttribute('data-color', 'red');
+                            }
+                            else {
+                                playerImgEffectMaskEle.removeAttribute('data-color');
+                                resolve();
+                            }
+                        }, { once: true });
+
+                        playerImgEffectMaskEle.setAttribute('data-color', 'green');
+                    }
+                    else if (hasDebuff) {
+                        playerImgEffectMaskEle.addEventListener('animationend', () => {
+                            playerImgEffectMaskEle.removeAttribute('data-color');
+                            console.log('resolved');
+                            resolve();
+                        }, { once: true });
+
+                        playerImgEffectMaskEle.setAttribute('data-color', 'red');
+                    }
+                    else {
+                        resolve();
+                    }
+                })
+            })();
+            
+            if (hasSkip) {
+                const tileConsumeEle = this.htmlEle.querySelector('.js-player__tile-consume');
+                const playerImgEffectMaskEle = this.htmlEle.querySelector('.js-player-img__effect-mask');
+
+                this.htmlEle.style.setProperty('z-index', '1');
+                tileConsumeEle.innerHTML = htmlPlayerTileConsume('/img/game/status-effects/Skip.png');
+                
+                await waitForDOMUpdate();
+
+                const tileToConsumeEle = this.htmlEle.querySelector('.js-player__tile-to-consume');
+
+                tileToConsumeEle.addEventListener('animationend', () => {
+                    this.htmlEle.style.removeProperty('z-index');
+                    tileConsumeEle.innerHTML = '';
+                }, { once: true });
+
+                await sleep(1000);
+                
+                playerImgEffectMaskEle.addEventListener('animationend', () => {
+                    playerImgEffectMaskEle.removeAttribute('data-color');
+                    resolve();
+                }, { once: true });
+
+                playerImgEffectMaskEle.setAttribute('data-color', 'red');
+            }
+            else {
+                resolve();
+            }
+
+            console.log("New player state: ", newPlayerState);
+            this.playerState = newPlayerState;
+        })
+    }
+
+    updatePlayerStateTooltip() {
+        const stateWrapperEle = this.htmlEle.querySelector('.js-player__state-wrapper');
+        const numSkip = this.playerState.filter(({ isSkip }) => isSkip).length;
+        const numJail = this.playerState.filter(({ isJail }) => isJail).length;
+        const buffText = this.getBuffText(this.playerState[0]);
+        const debuffText = this.getDebuffText(this.playerState[0]);
+        console.log(this.playerState);
         let tileCountMap = {};
 
-        for (const state of playerState) {
+        for (const state of this.playerState) {
             let foundTiles = [];
 
             for (const tile of (state.buffTiles ?? [])) {
@@ -82,259 +413,6 @@ export default class Player {
             rollBuff: buffText,
             rollDebuff: debuffText
         });
-
-        this._playerState = playerState;
-    }
-
-    get playerState() {
-        return this._playerState;
-    }
-
-    get buffText() {
-        return this.getBuffText(this._playerState[0]);
-    }
-
-    get debuffText() {
-        return this.getDebuffText(this._playerState[0]);
-    }
-
-    getBuffText(playerStateObj) {
-        const withoutRollRange = Object.keys(playerStateObj ?? {}).reduce((acc, val, idx) => {
-            let valAppend = '';
-
-            switch (val) {
-                case 'rollAdd':
-                    const rollAdd = playerStateObj.rollAdd;
-
-                    if (rollAdd > 0) {
-                        valAppend = `+${rollAdd}`;
-                    }
-                    
-                    break;
-                case 'rollMultiplier':
-                    const rollMultiplier = playerStateObj.rollMultiplier;
-
-                    if (rollMultiplier > 1) {
-                        valAppend = `x${rollMultiplier};`
-                    }
-
-                    break;
-                default:
-                    break;
-            }
-            
-            return `${acc}${idx !== 0 && valAppend && acc ? ', ' : ''}${valAppend}`;
-        }, '');
-
-        let rollRangeText = '';
-
-        if (playerStateObj?.rollRange) {
-            const rollRange = playerStateObj.rollRange;
-            // If max roll value is greater than default max (7, defined in util), or if exact[] range includes anything greater than default max, then it's positive, otherwise negative.
-            // If max roll value is equal to default max, check to see if min value is greater than default min.
-            const maxRollValue = rollRange.minValue && rollRange.numValues ? (rollRange.minValue + rollRange.numValues - 1) : Math.max(...rollRange.exact);
-            const minRollValue = rollRange.minValue ?? Math.min(...rollRange.exact);
-
-            if (maxRollValue > DEFAULT_MAX_ROLL || (maxRollValue === DEFAULT_MAX_ROLL && minRollValue > DEFAULT_MIN_ROLL)) {
-                rollRangeText = rollRange.exact ? `Range: ${rollRange.exact.reduce((acc, val, idx) => `${acc}${idx !== 0 ? ', ' : ''}${val}`, '')}` : `Range: ${minRollValue} to ${maxRollValue}`;
-            }
-        }
-
-        return `${withoutRollRange}${withoutRollRange ? ', ' : ''}${rollRangeText}`;
-    }
-
-    getDebuffText(playerStateObj) {
-        const withoutRollRange = Object.keys(playerStateObj ?? {}).reduce((acc, val, idx) => {
-            let valAppend = '';
-
-            switch (val) {
-                case 'rollAdd':
-                    const rollAdd = playerStateObj.rollAdd;
-
-                    if (rollAdd < 0) {
-                        valAppend = `-${rollAdd}`;
-                    }
-                    
-                    break;
-                case 'rollMultiplier':
-                    const rollMultiplier = playerStateObj.rollMultiplier;
-
-                    if (rollMultiplier < 1) {
-                        valAppend = `x${rollMultiplier}`;
-                    }
-
-                    break;
-                default:
-                    break;
-            }
-            
-            return `${acc}${idx !== 0 && valAppend && acc ? ', ' : ''}${valAppend}`;
-        }, '');
-
-        let rollRangeText = '';
-
-        if (playerStateObj?.rollRange) {
-            const rollRange = playerStateObj.rollRange;
-            const maxRollValue = rollRange.minValue && rollRange.numValues ? (rollRange.minValue + rollRange.numValues - 1) : Math.max(...rollRange.exact);
-            const minRollValue = rollRange.minValue ?? Math.min(...rollRange.exact);
-
-            if (maxRollValue < DEFAULT_MAX_ROLL || (maxRollValue === DEFAULT_MAX_ROLL && minRollValue < DEFAULT_MIN_ROLL)) {
-                rollRangeText = rollRange.exact ? `Range: ${rollRange.exact.reduce((acc, val, idx) => `${acc}${idx !== 0 ? ', ' : ''}${val}`, '')}` : `Range: ${minRollValue} to ${maxRollValue}`;
-            }
-        }
-
-        return `${withoutRollRange}${withoutRollRange ? ', ' : ''}${rollRangeText}`;
-    }
-
-    /**
-     * 
-     * @param {{ 
-     * isSkip?: boolean, 
-     * isJail?: boolean, 
-     * rollAdd?: number, 
-     * rollMultiplier?: number, 
-     * rollRange?: { 
-     *  minValue?: number,
-     *  numValues?: number,
-     *  exact: number[]
-     * }
-     * tile?: Tile,
-     * tileEffect?: "positive" | "negative" }[]} editsArr 
-     */
-    async addPlayerState(editsArr) {
-        return new Promise(async (resolve) => {
-            const newPlayerState = [...this.playerState];
-            let hasBuff = false;
-            let hasDebuff = false;
-            let hasSkip = false;
-
-            console.log(this.name);
-            console.log(newPlayerState);
-
-            for (let idx = 0; idx < editsArr.length; idx++) {
-                const edit = editsArr[idx];
-                const currPlayerState = newPlayerState[idx];
-
-                console.log(currPlayerState);
-                if (edit.isSkip) {
-                    hasSkip = true;
-                }
-
-                const isBuff = Player.checkStatIsBuff('rollAdd', edit.rollAdd) === true 
-                    || Player.checkStatIsBuff('rollMultiplier', edit.rollMultiplier) === true 
-                    || Player.checkStatIsBuff('rollRange', edit.rollRange) === true
-                    || (edit.tileEffect && edit.tileEffect === 'positive');
-
-                const isDebuff = Player.checkStatIsBuff('rollAdd', edit.rollAdd) === false 
-                    || Player.checkStatIsBuff('rollMultiplier', edit.rollMultiplier) === false 
-                    || Player.checkStatIsBuff('rollRange', edit.rollRange) === false
-                    || (edit.tileEffect && edit.tileEffect === 'negative');
-
-
-                if (isBuff) {
-                    hasBuff = true;
-                }
-
-                if (isDebuff) {
-                    hasDebuff = true;
-                }
-
-                let newState = {
-                    ...(currPlayerState && {
-                        ...currPlayerState
-                    }),
-                    ...(edit.isSkip && {
-                        isSkip: true
-                    }),
-                    ...(edit.isJail && {
-                        isJail: true
-                    }),
-                    ...(edit.rollAdd && {
-                        rollAdd: (currPlayerState?.rollAdd ?? 0) + edit.rollAdd
-                    }),
-                    ...(edit.rollMultiplier && {
-                        rollMultiplier: (currPlayerState?.rollMultiplier ?? 1) * edit.rollMultiplier
-                    }),
-                    ...(edit.rollRange && {
-                        rollRange: edit.rollRange
-                    }),
-                    ...(isBuff && !currPlayerState?.buffTiles?.some((tile) => tile.name === edit.tile.name) && {
-                        buffTiles: [...(currPlayerState?.buffTiles ?? []), edit.tile]
-                    }),
-                    ...(isDebuff && !currPlayerState?.debuffTiles?.some((tile) => tile.name === edit.tile.name) && {
-                        debuffTiles: [...(currPlayerState?.debuffTiles ?? []), edit.tile]
-                    })
-                };
-
-                if (currPlayerState) {
-                    newPlayerState[idx] = newState;
-                }
-                else {
-                    newPlayerState.push(newState);
-                }
-            }
-
-
-            const tile = editsArr[0]?.tile;
-            const tileConsumeEle = this.htmlEle.querySelector('.js-player__tile-consume');
-
-            if (tile) {
-                this.htmlEle.style.setProperty('z-index', '4');
-                tileConsumeEle.innerHTML = htmlPlayerTileConsume(tile);
-                await waitForDOMUpdate();
-
-                const tileToConsumeEle = this.htmlEle.querySelector('.js-player__tile-to-consume');
-                tileToConsumeEle.addEventListener('animationend', () => {
-                    this.htmlEle.style.removeProperty('z-index');
-                    tileConsumeEle.innerHTML = '';
-                }, { once: true });
-            }
-
-            if (tile) {
-                await sleep(1000);
-            }
-
-            const playerImgEffectMaskEle = this.htmlEle.querySelector('.js-player-img__effect-mask');
-
-            if (hasBuff) {
-                playerImgEffectMaskEle.addEventListener('animationend', async () => {
-                    if (hasDebuff) {
-                        playerImgEffectMaskEle.addEventListener('animationend', () => {
-                            playerImgEffectMaskEle.removeAttribute('data-color');
-                            resolve();
-                        }, { once: true });
-
-                        playerImgEffectMaskEle.removeAttribute('data-color');
-                        playerImgEffectMaskEle.setAttribute('data-color', 'red');
-                    }
-                    else {
-                        playerImgEffectMaskEle.removeAttribute('data-color');
-                        resolve();
-                    }
-                }, { once: true });
-
-                playerImgEffectMaskEle.setAttribute('data-color', 'green');
-            }
-            else if (hasDebuff) {
-                playerImgEffectMaskEle.addEventListener('animationend', () => {
-                    playerImgEffectMaskEle.removeAttribute('data-color');
-                    resolve();
-                }, { once: true });
-
-                playerImgEffectMaskEle.setAttribute('data-color', 'red');
-            }
-            else if (hasSkip) {
-                playerImgEffectMaskEle.addEventListener('animationend', () => {
-                    playerImgEffectMaskEle.removeAttribute('data-color');
-                    resolve();
-                }, { once: true });
-
-                playerImgEffectMaskEle.setAttribute('data-color', 'red');
-            }
-
-            this.playerState = newPlayerState;
-        })
-        
     }
 
     static checkStatIsBuff(stat, value) {

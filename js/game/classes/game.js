@@ -1,9 +1,12 @@
 import tileData, { tileEffectMap } from '../tile-data.js';
-import { sleep, tileLengthArr, PLAYER_NAMES, TURNS_IN_JAIL, PLAYER_MOVEMENT_TRANSITION_MS, NUM_TILES, TILE_IMG_PATH, TILE_FULL_IMG_PATH } from '../util.js';
+import { sleep, tileLengthArr, PLAYER_NAMES, TURNS_IN_JAIL, PLAYER_MOVEMENT_TRANSITION_MS, NUM_TILES, TILE_IMG_PATH, TILE_FULL_IMG_PATH, ROLL_CHANCE_67, getRandomNumber, getResolveMS } from '../util.js';
 import Tile from './tile.js';
 import Player from './player.js';
 import UIEngine from './ui-engine.js';
 import Jail from './jail.js';
+import Wordle from './wordle.js';
+import Minigame from './minigame.js';
+import { sounds } from '../audio.js';
 
 export default class Game {
     constructor(
@@ -16,20 +19,40 @@ export default class Game {
         this.players = players;
         this.playerOrder = playerOrder;
         this.turnNum = 1;
-        this.roundNum = 1;
+        this._roundNum = 1;
         this.gameRootEle = document.querySelector('[data-section="game"]');
         this.gameBoardEle = document.querySelector('.js-game-board');
         this.boardPathEle = this.gameRootEle.querySelector('.js-board-line-path');
         this.moneyRaisedEle = document.querySelector('.js-total-money-raised');
+        this.roundsUntilMinigameEle = document.querySelector('.js-rounds-until-minigame');
         this._moneyRaised = 0;
         this.tilesDiscovered = new Set();
         this.jail = new Jail(this);
+        this.fetchedRandomWord = null; // Game will async fetch random word for next minigame, so players don't have to wait on the random word API.
+        this.randomWordErrorMessage = null;
+        this.uiEngine = null;
+    }
+
+
+    set roundNum(roundNum) {
+        this._roundNum = roundNum;
+
+        if (roundNum < Minigame.ROUND_NUM_PARAMS.start) {
+            UIEngine.renderRoundsUntilMinigame(this.roundsUntilMinigameEle, Minigame.ROUND_NUM_PARAMS.start - roundNum);
+        }
+        else {
+            UIEngine.renderRoundsUntilMinigame(this.roundsUntilMinigameEle, Minigame.ROUND_NUM_PARAMS.interval - ((roundNum - Minigame.ROUND_NUM_PARAMS.start) % Minigame.ROUND_NUM_PARAMS.interval));
+        }
+    }
+
+    get roundNum() {
+        return this._roundNum;
     }
 
     set moneyRaised(money) {
-        this._moneyRaised = money;
+        this._moneyRaised = Math.max(money, 0);
 
-        UIEngine.renderMoneyRaised(this.moneyRaisedEle, money);
+        UIEngine.renderMoneyRaised(this.moneyRaisedEle, Math.max(money, 0));
     }
 
     get moneyRaised() {
@@ -38,12 +61,40 @@ export default class Game {
 
     /**
      * Gets absolute distance between two players on the board.
-     * @param {string} player1Name Player to compare
-     * @param {string} player2Name Player to compare
+     * @param {Player} player1 Player to compare
+     * @param {Player} player2 Player to compare
      * @returns {number} Distance value
      */
-    getDistanceBetweenPlayers(player1Name, player2Name) {
+    getDistanceBetweenPlayers(player1, player2) {
+        return Math.abs(player1.tileNum - player2.tileNum);
+    }
 
+    getClosestPlayer(player, tileLimit) {
+        const otherPlayers = this.getOtherPlayers(player.name);
+        let smallestDistance = 1000;
+        let retPlayer = null;
+
+        for (const comparePlayer of otherPlayers) {
+            if (comparePlayer.playerState[0]?.isJail) {
+                continue;
+            }
+            
+            const distance = this.getDistanceBetweenPlayers(player, comparePlayer);
+
+            if (distance === smallestDistance && comparePlayer.tileNum >= retPlayer.tileNum) { // Need to tie-break with player further ahead.
+                retPlayer = comparePlayer;
+            }
+            else if (distance < smallestDistance && (!tileLimit || distance <= tileLimit)) {
+                smallestDistance = distance;
+                retPlayer = comparePlayer;
+            }
+        }
+
+        return retPlayer;
+    }
+
+    getPlayerTile(playerName) {
+        return this.tiles[this.players[playerName].tileNum - 1];
     }
 
     getPlayer(playerName) {
@@ -65,12 +116,18 @@ export default class Game {
         };
     }
 
+    /**
+     * 
+     * @param {{
+     *  [playerName: string]: number
+     * }} playerNumTilesMap 
+     */
     async movePlayersNumTiles(playerNumTilesMap) {
         const resObj = {};
 
         for (const playerName of Object.keys(playerNumTilesMap)) {
             resObj[playerName] = {
-                tileNum: Math.max(this.players[playerName].tileNum + playerNumTilesMap[playerName], 1),
+                tileNum: Math.min(Math.max(this.players[playerName].tileNum + playerNumTilesMap[playerName], 1), 67),
                 direction: playerNumTilesMap[playerName] > 0 ? 1 : -1
             };
         }
@@ -85,31 +142,34 @@ export default class Game {
 
         while (playersToMove.length) {
             if (!isInitialMove) {
-                await sleep(680);
+                await sleep(500);
             }
             else {
                 isInitialMove = false;
             }
 
             let tileNumToOccupiedMap = {};
+            let newTileNumsPlayersMap = {}; // Need this to check for tile effects ONLY for new tiles, not previous ones.
             let totalMoneyChange = 0;
             const playersToRemove = [];
 
             for (const player of playersToMove) {
                 const playerTileObj = playerTilesMap[player.name];
+                const newTileNum =  playerTileObj.direction === 1 ? player.tileNum + 1 : player.tileNum - 1;
+
+                if (player.tileNum === playerTileObj.tileNum) {
+                    playersToRemove.push(player.name);
+                    continue;
+                }
 
                 // Move both current and and new tile.
                 tileNumToOccupiedMap = {
                     ...tileNumToOccupiedMap,
-                    ...(
-                        playerTileObj.direction === 1 ? { // New tile
-                            [player.tileNum + 1]: [...(tileNumToOccupiedMap[player.tileNum + 1] ?? this.tiles[player.tileNum]._playersOccupied), player.name]
-                        } : {
-                            [player.tileNum - 1]: [...(tileNumToOccupiedMap[player.tileNum - 1] ?? this.tiles[player.tileNum - 2]._playersOccupied), player.name]
-                        }
-                    ),
+                    [newTileNum]: [...(tileNumToOccupiedMap[newTileNum] ?? this.tiles[newTileNum - 1]._playersOccupied), player.name],
                     [player.tileNum]: (tileNumToOccupiedMap[player.tileNum] ?? this.tiles[player.tileNum - 1]._playersOccupied).filter((name) => name !== player.name) // current tile
                 };
+
+                newTileNumsPlayersMap[newTileNum] = [...(newTileNumsPlayersMap[newTileNum] ?? []), player];
 
                 player.tileNum += (1 * playerTileObj.direction);
                 totalMoneyChange += (1 * playerTileObj.direction);
@@ -123,13 +183,46 @@ export default class Game {
                 this.tiles[tileNum - 1].playersOccupied = tileNumToOccupiedMap[tileNum];
             }
 
+            sounds.walk.play();
+
             this.moneyRaised += totalMoneyChange;
 
+            const newTiles = Object.keys(newTileNumsPlayersMap).map((tileNum) => this.tiles[tileNum - 1]);
+
+            if (newTiles.some((tile) => tile.status.size)) {
+                await sleep(100); // Account for tile transition
+
+                for (const tile of newTiles) {
+                    // Check for tile statuses
+                    if (tile.status.size) {
+                        let block = false;
+
+                        for (const status of tile.status) {
+                            const res = await Tile.TILE_TRIGGER_MAP[status](newTileNumsPlayersMap[tile.num], this.uiEngine, this);
+                            
+                            if (res?.block) {
+                                block = true;
+                            }
+
+                            // if (res?.updatedPlayerState) {
+                            //     updatedPlayerState = true;
+                            // } // Unsure if we care about updatedPlayerState in this fn b/c this usually happens during a trigger, in which the current player's state is alreadyy sliced.
+                        }
+
+                        tile.status = new Set();
+
+                        if (block) {
+                            playersToRemove.push(newTileNumsPlayersMap[tile.num].map((player) => player.name));
+                        }
+                    }
+                }
+            }
+            
             // Reduce size of playersToMove if player(s) have reached their expected tileNum.
             playersToMove = playersToMove.filter((checkPlayer) => !playersToRemove.some((playerName) => checkPlayer.name === playerName));
         }
 
-        await sleep(350);
+        await sleep(500);
     }
 
     /**
@@ -142,7 +235,7 @@ export default class Game {
         const currentPlayerTile = this.players[playerName].tileNum;
         const newTileNum = currentPlayerTile + numTiles;
 
-        await this.movePlayerToTile(playerName, Math.max(newTileNum, 1));
+        return await this.movePlayerToTile(playerName, Math.max(newTileNum, 1));
     }
 
     /**
@@ -150,20 +243,22 @@ export default class Game {
      * 1 tile at a time is necessary b/c tiles contain states that may affect the current player passing through them.
      * @param {string} playerName 
      * @param {number} tileNum 
+     * @returns {boolean} Whether or not the player's state was updated during this move.
      */
     async movePlayerToTile(playerName, tileNum) {
         const playerData = this.players[playerName];
         
         if (playerData.tileNum === tileNum || playerData.playerState[0]?.isJail) {
-            return;
+            return {};
         }
 
         let isInitialMove = true;
+        let updatedPlayerState = false; // Used for tile effect checking later.
         const direction = playerData.tileNum < tileNum ? 1 : -1; // 1 is forward, -1 is backward.
 
         while (playerData.tileNum !== tileNum) {
             if (!isInitialMove) {
-                await sleep(680);
+                await sleep(500);
             }
             else {
                 isInitialMove = false;
@@ -186,9 +281,40 @@ export default class Game {
             const newPlayersOccupied = [...tileData._playersOccupied, playerName];
             
             tileData.playersOccupied = newPlayersOccupied;
+            sounds.walk.play();
+
+            // Check for tile statuses
+            if (tileData.status.size) {
+                await sleep(100); // Account for tile transition
+                let block = false;
+
+                for (const status of tileData.status) {
+                    const res = await Tile.TILE_TRIGGER_MAP[status]([playerData], this.uiEngine, this);
+                    
+                    if (res?.block) {
+                        block = true;
+                    }
+
+                    if (res?.updatedPlayerState) {
+                        updatedPlayerState = true;
+                    }
+                }
+
+                tileData.status = new Set();
+
+                if (block) {
+                    return {
+                        block,
+                        updatedPlayerState
+                    };
+                }
+            }
         }
 
-        await sleep(350); // Still want to sleep a lil at the end to account for tile transition.
+        await sleep(500); // Still want to sleep a lil at the end to account for tile transition.
+        return {
+            updatedPlayerState
+        };
     }
 
     updateTilesDiscovered(tileName) {
@@ -209,9 +335,11 @@ export default class Game {
             const currTile = this.tiles[player.tileNum - 1];
             const tilePlayersOccupied = [...currTile._playersOccupied];
             
-            tilePlayersOccupied.splice(tilePlayersOccupied.findIndex((name) => name === playerName), 1);
+            if (!this.jail.playersOccupied.includes(playerName)) {
+                tilePlayersOccupied.splice(tilePlayersOccupied.findIndex((name) => name === playerName), 1);
 
-            currTile.playersOccupied = tilePlayersOccupied;
+                currTile.playersOccupied = tilePlayersOccupied;
+            }
 
             const newPlayerState = [...player.playerState];
 
@@ -231,7 +359,9 @@ export default class Game {
 
             player.playerState = newPlayerState;
 
-            this.jail.playersOccupied = [...this.jail._playersOccupied, playerName];
+            if (!this.jail.playersOccupied.includes(playerName)) {
+                this.jail.playersOccupied = [...this.jail._playersOccupied, playerName];
+            }
 
             setTimeout(() => {
                 resolve();
@@ -243,6 +373,10 @@ export default class Game {
         return new Promise((resolve) => {
             const player = this.players[playerName];
             const currTile = this.tiles[player.tileNum - 1];
+
+            if (!player.playerState[0]?.isJail) {
+                return ;
+            }
 
             currTile.playersOccupied = [...currTile._playersOccupied, playerName];
 
@@ -262,11 +396,36 @@ export default class Game {
 
     }
 
+    getOtherPlayers(playerName) {
+        return PLAYER_NAMES.filter((name) => name !== playerName).map((name) => this.players[name]);
+    }
+    
+    handleResize() {
+        const gameBoardEle = document.querySelector('.js-game-board');
+        const gameBoardPathEle = gameBoardEle.querySelector('.js-board-line-path');
+
+        this.tiles = this.tiles.map((tile, idx) => (new Tile({
+            ...tile,
+            coords: Game.getTileCoords(gameBoardEle, gameBoardPathEle, idx + 1)
+        })));
+
+        for (const playerName of this.playerOrder) {
+            const player = this.players[playerName];
+            const tile = this.tiles[player.tileNum - 1];
+
+            if (tile?.playersOccupied) {
+                tile.playersOccupied = [...tile.playersOccupied]; // Need new object reference to call setter.
+            }
+        }
+
+        this.jail.playersOccupied = [...this.jail.playersOccupied];
+    }
+
     static init() {
         const game = new this();
 
         // Initialize players
-        const players = PLAYER_NAMES.map((name) => new Player(name));
+        const players = PLAYER_NAMES.map((name) => new Player(name, `/img/game/${name.toLowerCase()}-piece.png`));
         const playersObj = {};
 
         players.forEach((player) => {
@@ -287,7 +446,7 @@ export default class Game {
         }))];
 
         for (let tileNum = 0; tileNum < NUM_TILES - tileData.length; tileNum++) {
-            const randomTileNum = Math.floor(Math.random() * tileNames.length);
+            const randomTileNum = getRandomNumber(0, tileNames.length);
             let randomTile = tileNames[randomTileNum];
             let tile = {
                 ...tileEffectMap[randomTile],
@@ -301,7 +460,7 @@ export default class Game {
             else {
                 if (tileEffectMap[randomTile].maxOccurrences) {
                     while (tileOccurrenceMap[randomTile] === tileEffectMap[randomTile].maxOccurrences) {
-                        const randomTileNum = Math.floor(Math.random() * (tileNames.length - 1));
+                        const randomTileNum = getRandomNumber(0, tileNames.length - 1);
 
                         randomTile = tileNames[randomTileNum];
                     }
@@ -332,35 +491,97 @@ export default class Game {
             fullImageURL,
             animationSpeed,
             effectImageURL,
-            fullImageData
-        }, idx) => new Tile(
+            fullImageData,
+            triggerSoundURL
+        }, idx) => new Tile({
             name, 
-            idx + 1, 
+            num: idx + 2, 
             description, 
             effectText, 
             triggeredRollEffectText, 
-            imageURL ?? `${TILE_IMG_PATH}${slugify(name, { lower: true, strict: true })}.png`,
-            fullImageURL ?? `${TILE_FULL_IMG_PATH}${slugify(name, { lower: true, strict: true })}.webp`, 
+            imageURL: imageURL ?? `${TILE_IMG_PATH}${slugify(name, { lower: true, strict: true })}.png`,
+            fullImageURL: fullImageURL ?? `${TILE_FULL_IMG_PATH}${slugify(name, { lower: true, strict: true })}.webp`, 
             game, 
-            trigger, 
-            Game.getTileCoords(gameBoardEle, gameBoardPathEle, idx + 1), 
-            gameBoardPaths[idx], 
-            animationSpeed, 
+            triggerCallback: trigger, 
+            coords: Game.getTileCoords(gameBoardEle, gameBoardPathEle, idx + 2), 
+            pathEle: gameBoardPaths[idx + 1], 
+            animationSpeed: {
+                cardAlreadyDiscovered: {
+                    resolveMS: getResolveMS(description.length + effectText.length)
+                },
+                ...(animationSpeed ?? {})
+            }, 
             effectImageURL, 
-            fullImageData
-        ));
+            fullImageData,
+            triggerSound: new Howl({
+                src: [triggerSoundURL]
+            })
+        }));
+
+        // --- Start - Add start and finish tiles ---
+
+        gameTiles.unshift(new Tile({
+            num: 1,
+            game,
+            coords: Game.getTileCoords(gameBoardEle, gameBoardPathEle, 1),
+            pathEle: gameBoardPaths[0]
+        }));
+
+        gameTiles.push(new Tile({
+            num: 67,
+            game,
+            coords: Game.getTileCoords(gameBoardEle, gameBoardPathEle, 67),
+            pathEle: gameBoardPaths[66]
+        }));
+
+        // --- End - Add start and finish tiles ---
         console.log(gameTiles);
 
         game.players = playersObj;
         game.tiles = gameTiles;
 
+        const wordListURL = 'https://raw.githubusercontent.com/dwyl/english-words/master/words_dictionary.json';
+
+        fetch(wordListURL)
+        .then((response) => response.json())
+        .then((data) => {
+            const wordList = Object.keys(data).filter((word) => word.length === 5);
+
+            Wordle.validWordList = [...wordList, 'soare']; // soare was not a word in this json file lol
+        })
+        .catch((error) => console.error(error));
+
+        const wordBankURL = 'https://raw.githubusercontent.com/stuartpb/wordles/main/wordles.json';
+
+        fetch(wordBankURL)
+        .then((response) => response.json())
+        .then((data) => {
+            Wordle.wordBank = [...data, 'soare'];
+            
+            Wordle.getRandomWord()
+            .then((data) => {
+                console.log(data);
+                game.fetchedRandomWord = data;
+                game.randomWordErrorMessage = null;
+            })
+            .catch((error) => {
+                game.randomWordErrorMessage = typeof error === 'object' ? error.message : error;
+            });
+        })
+        .catch((error) => console.error(error));
+
+        window.addEventListener('resize', () => {
+            game.handleResize();
+        });
         return game;
     }
 
     static rollDie(minValue=1, numValues=7) {
-        const randomNum = Math.random();
+        const randomNum = getRandomNumber(0, 1, true);
 
-        if (randomNum < 0.01) return 67;
+        console.log(randomNum);
+
+        if (randomNum < ROLL_CHANCE_67) return 67;
 
         return Math.floor(randomNum * numValues) + minValue;
     }

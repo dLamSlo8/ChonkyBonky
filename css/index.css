@@ -101,6 +101,12 @@ img {
     background-color: var(--btn-bg-active);
 }
 
+.c-btn[data-disabled] {
+    opacity: 0.5;
+    user-select: none;
+    cursor: not-allowed;
+}
+
 .c-btn[data-variant*="centered"] {
     position: relative;
     left: 50%;
@@ -789,6 +795,7 @@ input {
 .c-dialog-container[aria-hidden='true'] {
    visibility: hidden;
    opacity: 0;
+   user-select: none;
    transition: opacity 200ms linear,
                visibility 200ms;
 }
@@ -1013,12 +1020,30 @@ input {
 
 [data-section="game"].c-container {
     max-width: 1600px;
+
+    @media (orientation: landscape) and (height < 450px) {
+        width: 1300px;
+    }
+
+    @media (width <= 1300px) {
+        width: 1300px;
+    }
 }
 
 .c-game-board {
-    width: 1552px;
+    width: 100%;
     height: auto;
     background: url(/img/yale.png) center / cover no-repeat;
+}
+
+.c-game-board-copy {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 2;
 }
 
 .c-player {
@@ -1032,6 +1057,11 @@ input {
     border-radius: 50%;
     background-color: #D9D9D9;
     overflow: visible;
+    z-index: 1;
+
+    &[data-perma-stacked] {
+        z-index: 4 !important;
+    }
 }
 
 .c-player[data-name="andy"] {
@@ -1074,14 +1104,6 @@ input {
                 visibility 0ms;
 }
 
-.text-white {
-    color: var(--white);
-}
-
-.text-black {
-    color: var(--black);
-}
-
 .c-initial-roll__header {
     padding: 2.5rem;
     background: var(--accent);
@@ -1106,7 +1128,7 @@ input {
     display: flex;
     border: 2px solid var(--accent);
     border-radius: 0.5rem;
-    padding: 1rem;
+    padding: 0.5rem;
     margin-top: 0.5rem;
     min-height: 50px;
     gap: 1.5rem;
@@ -1140,7 +1162,7 @@ input {
     display: flex;
     flex-direction: column;
     position: fixed;
-    z-index: 2;
+    z-index: 7;
     bottom: 1.5rem;
     right: 1.5rem;
     width: 350px;
@@ -1162,11 +1184,16 @@ input {
 }
 
 .c-player-roll__header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
     padding: 2.5rem;
     background: var(--accent);
     text-align: center;
     border-radius: 0.5rem 0.5rem 0 0;
 }
+
 .c-player-order-item {
     display: flex;
     align-items: center;
@@ -1175,10 +1202,13 @@ input {
     padding: 0.75rem;
     border: 1px solid var(--bg-color);
     border-radius: 0.5rem;
-}
+    transition: border-color 150ms ease-in-out,
+                background-color 150ms ease-in-out;
 
-.c-player-order-item[data-active] {
-    border: 1px solid var(--white);
+    &[data-active] {
+        border: 1px solid var(--white);
+        background-color: var(--white);
+    }
 }
 
 .flex-1 {
@@ -1424,18 +1454,11 @@ input {
 }
 
 .c-pill {
-    padding: 0.5rem 1rem;
+    padding: 0.75rem 1rem;
     border-radius: 0.25rem;
     box-shadow: var(--shadow-elevation-low);
     color: var(--white);
     background-color: var(--accent);
-}
-
-.c-modal__header {
-    padding: 2.5rem;
-    background: var(--accent);
-    text-align: center;
-    border-radius: 1rem 1rem 0 0;
 }
 
 .c-visible {
@@ -1443,4 +1466,186 @@ input {
     opacity: 1;
     transition: opacity 200ms ease-in-out,
                 visibility 0ms;
+}
+
+.c-error-block {
+    padding: 0.75rem 1.25rem;
+    background-color: rgb(190, 146, 146);
+    border: 2px solid #FF0000;
+    border-radius: 0.25rem;
+    text-align: center;
+    max-width: 300px;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px);
+
+    & > * + * {
+        margin-top: 0.25rem;
+    }
+
+    &[data-animated] {
+        animation: 4s ease-in-out error-block;
+    }
+
+    &[data-noexist] {
+        animation: 0.4s ease-in-out shiver;
+    }
+}
+
+@keyframes error-block {
+    10% {
+        opacity: 1;
+        transform: translateY(0px);
+    }
+
+    90% {
+        opacity: 1;
+        transform: translateY(0px);
+    }
+
+    100% {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}
+
+@keyframes shiver {
+    20% {
+        transform: translateX(5px);
+    }
+
+    40% {
+        transform: translateX(-5px);
+    }
+
+    60% {
+        transform: translateX(5px);
+    }
+
+    80% {
+        transform: translateX(-5px);
+    }
+
+    100% {
+        transform: translateX(0px);
+    }
+}
+
+.c-game-result-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1.5rem;
+}
+
+.c-game-result-section__header {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 1.5rem;
+    height: 300px;
+
+    & .c-player-img {
+        --default-player-size: 80px;
+    }
+}
+
+.c-game-result-section__heading {
+    color: var(--black);
+    font-size: 1.75rem;
+    text-align: center;
+}
+
+.c-game-result-section__effect {
+    color: var(--accent);
+    font-size: 1.25rem;
+}
+
+.c-stopwatch {
+    font-variant-numeric: tabular-nums;
+    font-size: 1.25rem;
+    width: 7ch;
+    color: var(--black);
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 200ms ease-in-out,
+                visibility 0ms;
+}
+
+.c-game-details-container {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 6;
+    width: 350px;
+    height: 100%;
+    pointer-events: none;
+    overflow: clip;
+}
+
+.c-game-details-container-inner {
+    position: sticky;
+    top: 1.5rem;
+    right: 0;
+}
+
+.c-game-details {
+    padding: 1rem 3rem 1rem 1rem;
+    background-color: var(--white);
+    border: 2px solid var(--accent);
+    border-radius: 0.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    overflow: hidden;
+    transform: translateX(0);
+    transition: transform 200ms ease-in-out;
+
+    &[data-moved] {
+        transform: translateX(100%);
+    }
+}
+
+.c-game-details-arrow {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background-color: var(--accent);
+    color:var(--white);
+    width: 36px;
+    height: 100%;
+    border-radius: 0.25rem;
+}
+
+.c-game-details-arrow__left,
+.c-game-details-arrow__right {
+    background-color: transparent;
+    border: none;
+    height: 100%;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.c-bridge-shadow {
+    position: absolute;
+    top: 76.5%;
+    left: 49.9%;
+    transform-origin: center;
+    transform: rotate(5deg);
+    width: 14%;
+}
+
+.c-bridge {
+    position: absolute;
+    top: 65.1%;
+    left: 48.6%;
+    transform-origin: center;
+    transform: rotate(2deg);
+    width: 24%;
+    z-index: 3;
 }
