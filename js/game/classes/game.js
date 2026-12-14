@@ -1,5 +1,5 @@
 import tileData, { tileEffectMap } from '../tile-data.js';
-import { sleep, tileLengthArr, PLAYER_NAMES, TURNS_IN_JAIL, PLAYER_MOVEMENT_TRANSITION_MS, NUM_TILES, TILE_IMG_PATH, TILE_FULL_IMG_PATH, ROLL_CHANCE_67, getRandomNumber } from '../util.js';
+import { sleep, tileLengthArr, PLAYER_NAMES, TURNS_IN_JAIL, PLAYER_MOVEMENT_TRANSITION_MS, NUM_TILES, TILE_IMG_PATH, TILE_FULL_IMG_PATH, ROLL_CHANCE_67, getRandomNumber, getResolveMS } from '../util.js';
 import Tile from './tile.js';
 import Player from './player.js';
 import UIEngine from './ui-engine.js';
@@ -497,7 +497,12 @@ export default class Game {
             triggerCallback: trigger, 
             coords: Game.getTileCoords(gameBoardEle, gameBoardPathEle, idx + 2), 
             pathEle: gameBoardPaths[idx + 1], 
-            animationSpeed, 
+            animationSpeed: {
+                cardAlreadyDiscovered: {
+                    resolveMS: getResolveMS(description.length + effectText.length)
+                },
+                ...(animationSpeed ?? {})
+            }, 
             effectImageURL, 
             fullImageData,
             triggerSound: new Howl({

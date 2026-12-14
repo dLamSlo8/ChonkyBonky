@@ -48,7 +48,7 @@ export default class Wordle {
         this._score = score;
 
         this.scoreEle.textContent = score;
-        this.scoreTrigger = this.getScoreTriggers?.(score);
+        this.scoreTrigger = this.getScoreTriggers?.(this);
         
         // Get flavor text
         let flavor = '';

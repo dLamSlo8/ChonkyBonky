@@ -21,7 +21,7 @@ export default class Player {
     ) {
         this.uuid = crypto.randomUUID();
         this.name = name;
-        this.tileNum = 0;
+        this._tileNum = 0;
         this.imageURL = imageURL;
         this._position = {x: 0, y: 0};
         this.htmlEle = document.querySelector(`.js-player[data-name="${name.toLowerCase()}"]`);
@@ -30,6 +30,18 @@ export default class Player {
         this._playerState = []; // [{ isSkip: boolean, isJail: boolean, rollMultiplier, rollRange }]
     }
 
+    set tileNum(newTileNum) {
+        if (newTileNum === 41) {
+            this.htmlEle.setAttribute('data-perma-stacked', '');
+        }
+
+        this._tileNum = newTileNum;
+    }
+
+    get tileNum() {
+        return this._tileNum;
+    }
+    
     set position(position) {
         document.documentElement.style.setProperty(`--player-${this.name.toLowerCase()}-position-x`, `${position.x}px`);
         document.documentElement.style.setProperty(`--player-${this.name.toLowerCase()}-position-y`, `${position.y}px`);

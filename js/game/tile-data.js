@@ -8,12 +8,6 @@ export const tileEffectMap = {
         description: "Break the shins of all other players.",
         effectImageURL: "/img/game/status-effects/BrokenShin.png",
         effectText: "For the next 2 turns, all other players have their roll range cut to 1-2.",
-        animationSpeed: {
-            cardAlreadyDiscovered: {
-                disappearMS: 8000,
-                resolveMS: 4000
-            }
-        },
         fullImageData: {
             aspectRatio: '850/1212'
         },
@@ -34,12 +28,6 @@ export const tileEffectMap = {
     "Umamusume (Trivia)": {
         description: "Haru Urara wants to play. Answer her questions or go to jail.",
         effectText: "Answer an Umamusume trivia question with a 15-second time limit. If you fail, go to jail. If you pass, earn $5, and move forward 3 tiles.",
-        animationSpeed: {
-            cardAlreadyDiscovered: {
-                disappearMS: 8000,
-                resolveMS: 4000
-            }
-        },
         trigger: async function(player, uiEngine) {
             const quiz = Quiz.init({
                 topic: 'Umamusume',
@@ -77,12 +65,6 @@ export const tileEffectMap = {
     "Breaking Bad (Trivia)": {
         description: "The cartel is here. Answer their questions or go to jail.",
         effectText: "Answer a Breaking Bad trivia question with a 15-second time limit. If you fail, go to jail. If you pass, earn $5, and move forward 3 tiles.",
-        animationSpeed: {
-            cardAlreadyDiscovered: {
-                disappearMS: 8000,
-                resolveMS: 4000
-            }
-        },
         trigger: async function(player, uiEngine) {
             const quiz = Quiz.init({
                 topic: 'Breaking Bad',
@@ -120,12 +102,6 @@ export const tileEffectMap = {
     "King of the Hill (Trivia)": {
         description: "Bobby has some questions for you. Answer his questions or go to jail.",
         effectText: "Answer a King of the Hill trivia question with a 15-second time limit. If you fail, go to jail. If you pass, earn $5, and move forward 3 tiles.",
-        animationSpeed: {
-            cardAlreadyDiscovered: {
-                disappearMS: 8000,
-                resolveMS: 4000
-            }
-        },
         trigger: async function(player, uiEngine) {
             const quiz = Quiz.init({
                 topic: 'King Of The Hill',
@@ -163,12 +139,6 @@ export const tileEffectMap = {
     "Invincible (Trivia)": {
         description: "The Viltrims have arrived. Answer their questions or go to jail.",
         effectText: "Answer an Invinsible trivia question with a 15-second time limit. If you fail, di- I mean, go to jail. If you pass, earn $5, and move forward 3 tiles.",
-        animationSpeed: {
-            cardAlreadyDiscovered: {
-                disappearMS: 8000,
-                resolveMS: 4000
-            },
-        },
         fullImageData: {
             padding: '2rem 2.5rem 3rem 2.5rem',
             smallPadding: '2rem'
@@ -211,12 +181,6 @@ export const tileEffectMap = {
         description: "Aero Pegasus lets it rip, blowing you in any direction based on your luck.",
         effectText: "Moves you either +3 tiles or -3 tiles based on another dice roll.",
         triggeredRollEffectText: 'If 0, move -3 tiles, if 1, move +3 tiles.',
-        animationSpeed: {
-            cardAlreadyDiscovered: {
-                disappearMS: 7000,
-                resolveMS: 3250
-            }
-        },
         trigger: async function(player, uiEngine) {
             const rollResult = await uiEngine.renderRoll({
                 title: textPlayerRollHeader(player.name),
@@ -242,12 +206,6 @@ export const tileEffectMap = {
     "Big Mac": {
         description: "After eating a Big Mac, you feel sluggish.",
         effectText: "Your next turn’s roll is cut in half (round down if odd.)",
-        animationSpeed: {
-            cardAlreadyDiscovered: {
-                disappearMS: 5000,
-                resolveMS: 1500
-            }
-        },
         trigger: async function(player, uiEngine, game) {
             await player.addPlayerState([{
                 rollMultiplier: 0.5,
@@ -258,12 +216,6 @@ export const tileEffectMap = {
     "Andrew Tate": {
         description: "Gigachad.",
         effectText: "Go to jail.",
-        animationSpeed: {
-            cardAlreadyDiscovered: {
-                disappearMS: 3500,
-                resolveMS: 2000
-            }
-        },
         fullImageData: {
             aspectRatio: '850/1205'
         },
@@ -329,12 +281,6 @@ export const tileEffectMap = {
     "D.A.D.": {
         description: "Through the power of friendship, you gather all your opponents together.",
         effectText: "Pulls all players to your tile.",
-        animationSpeed: {
-            cardAlreadyDiscovered: {
-                disappearMS: 6000,
-                resolveMS: 3000
-            }
-        },
         fullImageData: {
             padding: '2rem 2rem 5.5rem 2rem'
         },
@@ -353,13 +299,7 @@ export const tileEffectMap = {
     },
     "Wordle": {
         description: 'Wordle',
-        effectText: 'Play a game of Wordle, with a 90-second time limit. If you get the word, move forwards 3 tiles. If not, go to jail. Add $2 for every point you get.',
-        animationSpeed: {
-            cardAlreadyDiscovered: {
-                disappearMS: 6000,
-                resolveMS: 3000
-            }
-        },
+        effectText: 'Play a game of Wordle, with a 90-second time limit. If you get the word, move forwards 1 tile (+1 tile for each turn remaining after solving.) If not, go to jail. Add $2 for every point you get.',
         fullImageData: {
             padding: '2rem 2rem 4rem 2rem',
             smallPadding: '2rem 2rem 1rem 2rem'
@@ -372,12 +312,14 @@ export const tileEffectMap = {
                 spoilWord: true,
                 spoilMoney: true,
                 withMoney: true,
-                getScoreTriggers: (score) => {
-                    if (score === Wordle.WORD_LENGTH * 2) { // Found word
+                getScoreTriggers: (wordle) => {
+                    if (wordle.score === Wordle.WORD_LENGTH * 2) { // Found word
+                        const turnsRemaining = Wordle.MAX_STORED_WORDS - (wordle.storedWords.length + 1);
+
                         return {
-                            effectText: 'Move forward 3 tiles.',
+                            effectText: `Move forward ${turnsRemaining + 1} tiles.`,
                             trigger: async function(player, uiEngine, game) {
-                                await game.movePlayerNumTiles(player.name, 3);
+                                await game.movePlayerNumTiles(player.name, turnsRemaining + 1);
                             }
                         }
                     }
@@ -396,7 +338,7 @@ export const tileEffectMap = {
                 durationMS: 90000,
                 onComplete: async (resolve) => {
                     if (!wordleGame.gameEnded) {
-                        resolve(await wordleGame.endGame(false));
+                        resolve(await wordleGame.endGame(false, false, true));
                     }
                 }
             });
@@ -405,12 +347,6 @@ export const tileEffectMap = {
     "Starbucks Dark Roast Coffee": {
         description: 'You are forced to chug a venti Starbucks dark roast coffee. You vomit and collapse.',
         effectText: 'Mark the current tile as vomit. Whoever steps on it next (even if they have more tiles to move past), they are forced to stop to clean it up. Skip your next turn to recover.',
-        animationSpeed: {
-            cardAlreadyDiscovered: {
-                disappearMS: 7000,
-                resolveMS: 2500
-            }
-        },
         triggerSoundURL: '/SFX/vomit/vomit.mp3',
         trigger: async function(player, uiEngine, game) {
             const currentTile = game.getPlayerTile(player.name);

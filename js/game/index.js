@@ -3,7 +3,7 @@ import Minigame from './classes/minigame.js';
 import UIEngine from './classes/ui-engine.js';
 
 const game = Game.init();
-const uiEngine = new UIEngine(game, document.querySelector('[data-section="game"]'), document.querySelector('[data-a11y-dialog="game-modal"]'), dialog);
+const uiEngine = new UIEngine(game, document.querySelector('[data-section="game"]'), document.querySelector('[data-a11y-dialog="game-modal"]'));
 const startGameButton = document.querySelector('.js-start-game');
 
 game.uiEngine = uiEngine;
@@ -16,16 +16,16 @@ startGameButton.addEventListener('click', async () => {
 
     roundsUntilMinigameEle.textContent = Minigame.ROUND_NUM_PARAMS.start - 1;
 
-    gameDetailsEle.removeAttribute('data-hidden');
+    gameDetailsEle.removeAttribute('data-invisible');
     // await uiEngine.renderInitialRoll();
     for (const playerName of game.playerOrder) {
         await game.movePlayerToTile(playerName, 1);
     }
 
-    const minigame = await Minigame.init({ uiEngine });
+    // const minigame = await Minigame.init({ uiEngine });
 
-    await minigame.start();
-    // await uiEngine.renderPlayerRoll(true);
+    // await minigame.start();
+    await uiEngine.renderPlayerRoll(true);
 }, { once: true });
 
 document.querySelector('.js-reveal-tiles').addEventListener('click', async () => {

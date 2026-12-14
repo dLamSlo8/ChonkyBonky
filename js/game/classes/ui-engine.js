@@ -1,5 +1,5 @@
 import { htmlCard, htmlCustomPlayerRollHeader, htmlInitialRollBase, htmlInitialRollPlayer, htmlInitialRollPlayerOrderItem, htmlModalCardDiscovered, htmlPlayerOrderItem, htmlTileClipPath, htmlTileImg, textPlayerRollHeader, htmlBasePlayerRoll, textJailRollSubheader, htmlPlayerSelector, htmlPlayerRollState } from '../html-blocks.js';
-import { DEFAULT_CARD_ALREADY_DISCOVERED_RESOLVE_MS, getRandomNumber, LEAVE_JAIL_ROLL_RESULTS, ROLL_CHANCE_67, ROLL_RESULT_CALC_TRANSITION_MS, sleep, TILE_IMG_PATH, waitForDOMUpdate } from '../util.js';
+import { DEFAULT_CARD_ALREADY_DISCOVERED_DISAPPEAR_MS, DEFAULT_CARD_ALREADY_DISCOVERED_RESOLVE_MS, getRandomNumber, LEAVE_JAIL_ROLL_RESULTS, ROLL_CHANCE_67, ROLL_RESULT_CALC_TRANSITION_MS, sleep, TILE_IMG_PATH, waitForDOMUpdate } from '../util.js';
 import Game from './game.js';
 import { PLAYER_NAMES } from '../util.js';
 import Minigame from './minigame.js';
@@ -9,13 +9,47 @@ import { sounds } from '../audio.js';
  * UIEngine handles all the DOM manipulation required for the game.
  */
 export default class UIEngine {
-    constructor(game, gameRootEle, dialogRootEle, dialogAPI) {
+    constructor(game, gameRootEle, dialogRootEle) {
         this.game = game;
         this.gameRootEle = gameRootEle;
         this.gameBoardEle = gameRootEle.querySelector('.js-game-board');
         this.dialogRootEle = dialogRootEle;
         this.dialogSlotEle = dialogRootEle.querySelector('.js-dialog-slot');
-        this.dialogAPI = dialogAPI;
+
+        const html = document.documentElement;
+        const dialog = new A11yDialog(dialogRootEle);
+
+        const handleScrollLock = (e) => e.preventDefault();
+
+        dialog.on('show', () => {
+            window.addEventListener('wheel', handleScrollLock, { passive: false });
+            window.addEventListener('touchmove', handleScrollLock, { passive: false });
+            // html.style.overflowY = 'hidden';
+            // game.handleResize();
+        });
+
+        dialog.on('hide', (event) => {
+            if (event.detail === 'hide-manual') {
+                window.removeEventListener('wheel', handleScrollLock);
+                window.removeEventListener('touchmove', handleScrollLock);
+                // html.style.overflowY = '';
+                // game.handleResize();
+            }
+            else {
+                event.preventDefault();
+            }
+        });
+
+        /* 
+            Close handler.
+        */
+        dialogRootEle.addEventListener('click', function(e) {
+            if (e.target.classList.contains('js-dialog-container')) {
+                dialog.hide();
+            }
+        });
+
+        this.dialogAPI = dialog;
     }
 
     /**
@@ -340,14 +374,16 @@ export default class UIEngine {
             return ;
         }
 
-        const gameBoardDefs = this.gameBoardEle.querySelector('.js-game-board__defs');
-
+        const copyTileNumArr = [41, 42, 43, 44];
+        const gameBoardDefs = copyTileNumArr.includes(tile.num) ? document.querySelector('.js-game-board-copy__defs') : this.gameBoardEle.querySelector('.js-game-board__defs');
+        const gameBoardEle = copyTileNumArr.includes(tile.num) ? document.querySelector('.js-game-board-copy') : this.gameBoardEle;
+        
         if (!gameBoardDefs.querySelector(`#tile-${tile.num}`)) {
             const currPathD = tile.pathEle.getAttribute('d');
             const {x, y, width, height} = tile.pathEle.getBBox();
 
             gameBoardDefs.insertAdjacentHTML('beforeend', htmlTileClipPath(tile.num, currPathD));
-            this.gameBoardEle.insertAdjacentHTML('beforeend', htmlTileImg(tile.imageURL, tile.num, {
+            gameBoardEle.insertAdjacentHTML('beforeend', htmlTileImg(tile.imageURL, tile.num, {
                 x: x,
                 y: y,
                 width: width,
@@ -374,7 +410,7 @@ export default class UIEngine {
             cardTimerProgressEle.setAttribute('data-active', '');
 
             if (tile.animationSpeed?.cardAlreadyDiscovered) {
-                cardTimerProgressEle.style.setProperty('--card-disappear-speed', `${tile.animationSpeed.cardAlreadyDiscovered.disappearMS}ms`);
+                cardTimerProgressEle.style.setProperty('--card-disappear-speed', `${tile.animationSpeed.cardAlreadyDiscovered.disappearMS ?? DEFAULT_CARD_ALREADY_DISCOVERED_DISAPPEAR_MS}ms`);
             }
 
             tile.triggerSound?.play();
@@ -395,6 +431,7 @@ export default class UIEngine {
                 }, 300);
             }, { once: true });
 
+            console.log(tile.animationSpeed?.cardAlreadyDiscovered?.resolveMS);
             setTimeout(() => {
                 resolve();
             }, tile.animationSpeed?.cardAlreadyDiscovered?.resolveMS ?? DEFAULT_CARD_ALREADY_DISCOVERED_RESOLVE_MS); // Default is 4000ms.
