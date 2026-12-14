@@ -2,6 +2,7 @@ import { htmlMinigameDescription1v1v1Content, htmlMinigameQuizRollContent, htmlM
 import minigameData from "../minigame-data.js";
 import quizData, { allQuizTopics } from "../quiz-data/index.js";
 import { waitForDOMUpdate, sleep, getPlayerImgURL, PLAYER_NAMES, getRandomArrValues, randomizeArr, getRandomNumber } from "../util.js";
+import Quiz from "./quiz.js";
 import UIEngine from "./ui-engine.js";
 import Wordle from "./wordle.js";
 
@@ -146,43 +147,6 @@ export default class Minigame {
         return effectMap[score];
     }
 
-    static #ONE_V_TWO_QUIZ_EFFECTS = {
-        0: {
-            oneP: {
-                text: 'Move backwards 2 tiles, then go to jail.'
-            },
-            twoP: {
-                text:'Move forwards 3 tiles',
-                add: ' + (possible) random reward.'
-            }
-        },
-        1: {
-            oneP: {
-                text: 'Move backwards 2 tiles.'
-            },
-            twoP: {
-                text: 'Move forwards 2 tiles.'
-            }
-        },
-        2: {
-            oneP: {
-                text: 'Move forwards 2 tiles.'
-            },
-            twoP: {
-                text: 'Move backwards 2 tiles.'
-            }
-        },
-        3: {
-            oneP: {
-                text: 'Move forwards 3 tiles',
-                add: ' + random reward.'
-            },
-            twoP: {
-                text: 'Move backwards 3 tiles.'
-            }
-        }
-    };
-
     static #minigameRandomRewards = {
         rollAdd: () => {
             const value = getRandomNumber(2, 3); // [2,3,4]
@@ -193,7 +157,7 @@ export default class Minigame {
                     await player.addPlayerState([
                         {
                             rollAdd: value,
-                            icon: 'dice-up'
+                            icon: 'DiceUp'
                         }
                     ])
                 }
@@ -209,7 +173,7 @@ export default class Minigame {
                     await player.addPlayerState([
                         {
                             rollMultiplier: values[winningIdx],
-                            icon: 'dice-up'
+                            icon: 'DiceUp'
                         }
                     ])
                 }
@@ -492,19 +456,22 @@ export default class Minigame {
                 minigameInput
             });
 
-            console.log(minigameResult);
-
             let effectTextMap = {};
-            let scoreEffects;
+            let scoreEffects, scoreMultiplier;
+
 
             switch (this.type) {
                 case 'wordle':
                     scoreEffects = Minigame.#get1v2WordleEffect(minigameResult.score);
+                    scoreMultiplier = Wordle.MONEY_MULTIPLIER;
                     break;
                 case 'quiz':
                     scoreEffects = Minigame.#get1v2QuizEffect(minigameResult.score);
+                    scoreMultiplier = Quiz.MONEY_MULTIPLIER;
                     break;
             }
+
+            const money = minigameResult.score * scoreMultiplier;
 
             for (const playerName of PLAYER_NAMES) {
                 if (playerName === oneP.name) {
@@ -528,7 +495,8 @@ export default class Minigame {
                         : (minigameResult.rewardWinner === 1
                             ? `Roll for Reward - ${oneP.name}`
                             : 'End Minigame and Apply Effects'),
-                    effectTextMap
+                    effectTextMap,
+                    money
                 }))
             });
 
@@ -557,6 +525,11 @@ export default class Minigame {
                             for (const player of twoP) {
                                 playerNumTilesMap[player.name] = scoreEffects.twoP.move;
                             }
+
+                            this.uiEngine.game.moneyRaised += money;
+
+                            await waitForDOMUpdate();
+                            await sleep(300);
 
                             await this.uiEngine.game.movePlayersNumTiles(playerNumTilesMap);
                             resolve(null);
@@ -624,7 +597,8 @@ export default class Minigame {
                             twoP,
                             versusLabels: this.versusLabels,
                             buttonText: 'End Minigame and Apply Effects',
-                            effectTextMap: newEffectTextMap
+                            effectTextMap: newEffectTextMap,
+                            money
                         }));
 
                         await waitForDOMUpdate();
@@ -660,20 +634,24 @@ export default class Minigame {
 
                 switch (this.type) {
                     case 'quiz':
-                        scoreMultiplier = 5;
+                        scoreMultiplier = Quiz.MONEY_MULTIPLIER;
                         break;
                     case 'wordle':
-                        scoreMultiplier = 2;
+                        scoreMultiplier = Wordle.MONEY_MULTIPLIER;
                         break;
                 }
 
-                this.uiEngine.game.moneyRaised += minigameResult.score * scoreMultiplier;
+                this.uiEngine.game.moneyRaised += money;
+
+                await waitForDOMUpdate();
+                await sleep(300);
 
                 await this.uiEngine.game.movePlayersNumTiles(playerNumTilesMap);
 
                 if (minigameResult.rewardWinner === 2) {
                     await this.uiEngine.game.sendPlayerToJail(oneP.name);
                 }
+
                 await rewardItem.trigger(rewardWinner, this.uiEngine, this.uiEngine.game);
 
                 for (const playerName of this.uiEngine.game.playerOrder) {
@@ -765,19 +743,36 @@ export default class Minigame {
                     }
                 }
 
-                let htmlContent;
+                let htmlContent, scoreMultiplier;
+                let money;
 
                 switch (this.type) {
                     case 'wordle':
-                        htmlContent = htmlModalContentWithHeader(`Target Word: ${this.results[0].targetWord}`, htmlMinigame1v1v1ResultsContent(this.results, foundTie ? 'Break Ties' : `Roll for Reward - ${this.results[0].player.name}`, !foundTie, this.type));
+                        scoreMultiplier = Wordle.MONEY_MULTIPLIER;
                         break;
                     case 'quiz':
-                        htmlContent = htmlModalContent(htmlMinigame1v1v1ResultsContent(this.results, foundTie ? 'Break Ties' : `Roll for Reward - ${this.results[0].player.name}`, !foundTie, this.type));
+                        scoreMultiplier = Quiz.MONEY_MULTIPLIER;
                         break;
                     case 'number-guess':
-                        htmlContent = htmlModalContentWithHeader(`Target Number: ${this.results[0].targetNumber}`, htmlMinigame1v1v1ResultsContent(this.results, foundTie ? 'Break Ties' : `Roll for Reward - ${this.results[0].player.name}`, !foundTie, this.type));
                         break;
                 }
+
+                money = this.results[0].score * scoreMultiplier;
+
+                switch (this.type) {
+                    case 'wordle':
+                        htmlContent = htmlModalContentWithHeader(`Target Word: ${this.results[0].targetWord}`, htmlMinigame1v1v1ResultsContent(this.results, foundTie ? 'Break Ties' : `Roll for Reward - ${this.results[0].player.name}`, !foundTie, this.type, money));
+                        scoreMultiplier = Wordle.MONEY_MULTIPLIER;
+                        break;
+                    case 'quiz':
+                        htmlContent = htmlModalContent(htmlMinigame1v1v1ResultsContent(this.results, foundTie ? 'Break Ties' : `Roll for Reward - ${this.results[0].player.name}`, !foundTie, this.type, money));
+                        scoreMultiplier = Quiz.MONEY_MULTIPLIER;
+                        break;
+                    case 'number-guess':
+                        htmlContent = htmlModalContentWithHeader(`Target Number: ${this.results[0].targetNumber}`, htmlMinigame1v1v1ResultsContent(this.results, foundTie ? 'Break Ties' : `Roll for Reward - ${this.results[0].player.name}`, !foundTie, this.type, money));
+                        break;
+                }
+
 
                 this.uiEngine.dialogSlotEle.innerHTML = htmlModal({
                     title: 'Minigame Results',
@@ -875,18 +870,10 @@ export default class Minigame {
                         playerNumTilesMap[result.player.name] = rankMove[idx];
                     }
 
-                    let scoreMultiplier;
+                    this.uiEngine.game.moneyRaised += money;
 
-                    switch (this.type) {
-                        case 'quiz':
-                            scoreMultiplier = 5;
-                            break;
-                        case 'wordle':
-                            scoreMultiplier = 2;
-                            break;
-                    }
-
-                    this.uiEngine.game.moneyRaised += this.results[0].score * scoreMultiplier;
+                    await waitForDOMUpdate();
+                    await sleep(300);
 
                     await this.uiEngine.game.movePlayersNumTiles(playerNumTilesMap);
                     await rewardItem.trigger(this.results[0].player, this.uiEngine, this.uiEngine.game);
@@ -1051,7 +1038,7 @@ export default class Minigame {
 
         const minigameContentContainerEle = uiEngine.dialogSlotEle.querySelector('.js-modal__content-wrapper');
         const rollOptions = Array.from(uiEngine.dialogSlotEle.querySelectorAll('.js-minigame__roll-option'));
-        const rollResult = getRandomNumber(0, rollOptions.length);
+        const rollResult = 2//getRandomNumber(0, rollOptions.length);
 
         await UIEngine.spin({
             values: rollOptions,

@@ -33,7 +33,9 @@ export default class Quiz {
         resultText,
         player,
         uiEngine,
-        scoreTriggers
+        scoreTriggers,
+        spoilMoney,
+        withMoney
     }) {
         this.topic = topic;
         this.topicSlug = topicSlug;
@@ -47,7 +49,11 @@ export default class Quiz {
         this.currentQuestionIdx = 0;
         this.quizStopwatch = null;
         this.gameEnded = false;
+        this.spoilMoney = spoilMoney ?? false;
+        this.withMoney = withMoney ?? false;
     }
+
+    static MONEY_MULTIPLIER = 5;
 
     async endGame(timeRanOut) {
         this.gameEnded = true;
@@ -74,7 +80,7 @@ export default class Quiz {
             const formattedStopwatchTime = this.quizStopwatch ? Stopwatch.format(this.quizStopwatch.elapsedMS, true) : null;
             quizContentContainerEle.innerHTML = htmlGameResultContent({
                 player: this.player,
-                heading: `You answered ${this.score} out of ${this.questionArr.length} questions correctly${formattedStopwatchTime && !timeRanOut ? `, with ${formattedStopwatchTime} remaining` : ''}. ${resultFlavorText ?? ''}`,
+                heading: `You answered ${this.score} out of ${this.questionArr.length} questions correctly${formattedStopwatchTime && !timeRanOut ? `, with ${formattedStopwatchTime} remaining` : ''}${this.spoilMoney ? `, earning a total of $${this.score * 5}` : ''}. ${resultFlavorText ?? ''}`,
                 effectText: this.scoreTriggers?.[this.score].effectText
             });
             quizContentContainerEle.removeAttribute('data-invisible');
@@ -91,7 +97,16 @@ export default class Quiz {
             quizResultContinueEle.addEventListener('click', async (e) => {
                 thisQuiz.uiEngine.dialogAPI.hide('hide-manual');
                 quizContentContainerEle.classList.add('select-none');
+                
+                if (this.withMoney) {
+                    this.uiEngine.game.moneyRaised += this.score * Quiz.MONEY_MULTIPLIER;
+
+                    await waitForDOMUpdate();
+                    await sleep(300);
+                }
+
                 await sleep(200);
+
                 await thisQuiz.scoreTriggers?.[thisQuiz.score].trigger(thisQuiz.player, thisQuiz.uiEngine, thisQuiz.uiEngine.game);
                 resolve({
                     player: thisQuiz.player,
@@ -206,7 +221,9 @@ export default class Quiz {
         manualQuestionArr,
         player,
         uiEngine,
-        scoreTriggers
+        scoreTriggers,
+        withMoney,
+        spoilMoney
     }) {
         let slug = topicSlug ?? slugify(topic, { lower: true, strict: true });
         let quizData = allQuizData[slug];
@@ -241,7 +258,9 @@ export default class Quiz {
             uiEngine,
             thumbnailURL: quizData.quizThumbnailURL ?? `/img/game/quizzes/thumbnails/${slug}.png`,
             resultText: quizData.resultText,
-            scoreTriggers
+            scoreTriggers,
+            withMoney,
+            spoilMoney
         });
     }
 

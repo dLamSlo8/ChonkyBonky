@@ -159,7 +159,7 @@ export default class Player {
      * },
      * rollFn?: () => void,
      * tile?: Tile,
-     * icon?: "dice-up" | "dice-down" | "armor",
+     * icon?: "DiceUp" | "DiceDown" | "Armor",
      * tileEffect?: "positive" | "negative" }[]} editsArr 
      */
     async addPlayerState(editsArr) {
@@ -204,13 +204,13 @@ export default class Player {
                     || Player.checkStatIsBuff('rollMultiplier', edit.rollMultiplier) === true 
                     || Player.checkStatIsBuff('rollRange', edit.rollRange) === true
                     || (edit.tileEffect && edit.tileEffect === 'positive')
-                    || (edit.icon && (edit.icon === "dice-up" || edit.icon === "armor"));
+                    || (edit.icon && (edit.icon === "DiceUp" || edit.icon === "Armor"));
 
                 const isDebuff = Player.checkStatIsBuff('rollAdd', edit.rollAdd) === false 
                     || Player.checkStatIsBuff('rollMultiplier', edit.rollMultiplier) === false 
                     || Player.checkStatIsBuff('rollRange', edit.rollRange) === false
                     || (edit.tileEffect && edit.tileEffect === 'negative')
-                    || (edit.icon && edit.icon === "dice-down");
+                    || (edit.icon && edit.icon === "DiceDown");
 
 
                 if (isBuff) {
@@ -274,7 +274,7 @@ export default class Player {
 
                     if (tile || icon) {
                         this.htmlEle.style.setProperty('z-index', '1');
-                        tileConsumeEle.innerHTML = htmlPlayerTileConsume(icon ? `/img/game/${icon}.png` : (tile.effectImageURL ?? tile.imageURL));
+                        tileConsumeEle.innerHTML = htmlPlayerTileConsume(icon ? `/img/game/status-effects/${icon}.png` : (tile.effectImageURL ?? tile.imageURL));
                         
                         await waitForDOMUpdate();
 
@@ -316,6 +316,9 @@ export default class Player {
                         }, { once: true });
 
                         playerImgEffectMaskEle.setAttribute('data-color', 'red');
+                    }
+                    else {
+                        resolve();
                     }
                 })
             })();

@@ -226,7 +226,7 @@ export const htmlMinigameChooseQuizQuestionsContent = (questionArr) => `
     <button class="c-btn js-btn__continue" data-variant="active" data-disabled>Start Quiz</button>
 `;
 
-export const htmlMinigame1v1v1ResultsContent = (minigameResults, buttonText, withEffectText, minigameType) => `
+export const htmlMinigame1v1v1ResultsContent = (minigameResults, buttonText, withEffectText, minigameType, money) => `
     <ul class="c-minigame__results-list">
         ${minigameResults.map(({ player, turns, score, timeMS, effectText, rank }) => `
             <li class="c-minigame__results-item">
@@ -245,10 +245,13 @@ export const htmlMinigame1v1v1ResultsContent = (minigameResults, buttonText, wit
             </li>
         `).join('')}
     </ul>
-    <button class="c-btn js-btn__minigame-result" data-variant="active">${buttonText}</button>
+    <div class="flex flex-col items-center gap-3">
+        <div class="text-accent"><strong class="text-accent">Total Money Earned:</strong> $${money}</div>
+        <button class="c-btn js-btn__minigame-result" data-variant="active">${buttonText}</button>
+    </div>
 `;
 
-export const htmlMinigame1v2ResultsContent = ({ minigameResult, buttonText, oneP, twoP, effectTextMap, versusLabels }) => `
+export const htmlMinigame1v2ResultsContent = ({ minigameResult, buttonText, oneP, twoP, effectTextMap, versusLabels, money }) => `
     <div class="flex flex-col items-center gap-6">
         <div class="flex flex-col items-start gap-4">
             <div class="flex flex-col items-start gap-3">
@@ -271,7 +274,10 @@ export const htmlMinigame1v2ResultsContent = ({ minigameResult, buttonText, oneP
                 `).join('')}
             </div>
         </div>
-        <button class="c-btn js-btn__minigame-result" data-variant="active">${buttonText}</button>
+        <div class="flex flex-col items-center gap-3">
+            <div class="text-accent"><strong class="text-accent">Total Money Earned:</strong> $${money}</div>
+            <button class="c-btn js-btn__minigame-result" data-variant="active">${buttonText}</button>
+        </div>
     </div>
 `;
 

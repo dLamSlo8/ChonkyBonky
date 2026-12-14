@@ -33,7 +33,7 @@ export const tileEffectMap = {
     },
     "Umamusume (Trivia)": {
         description: "Haru Urara wants to play. Answer her questions or go to jail.",
-        effectText: "Answer an Umamusume trivia question. If you fail, go to jail. If you pass, move forward 3 tiles.",
+        effectText: "Answer an Umamusume trivia question with a 15-second time limit. If you fail, go to jail. If you pass, earn $5, and move forward 3 tiles.",
         animationSpeed: {
             cardAlreadyDiscovered: {
                 disappearMS: 8000,
@@ -46,6 +46,8 @@ export const tileEffectMap = {
                 numQuestions: 1,
                 player,
                 uiEngine,
+                withMoney: true,
+                spoilMoney: true,
                 scoreTriggers: {
                     0: {
                         effectText: 'Go to jail.',
@@ -74,7 +76,7 @@ export const tileEffectMap = {
     },
     "Breaking Bad (Trivia)": {
         description: "The cartel is here. Answer their questions or go to jail.",
-        effectText: "Answer a Breaking Bad trivia question. If you fail, go to jail. If you pass, move forward 3 tiles.",
+        effectText: "Answer a Breaking Bad trivia question with a 15-second time limit. If you fail, go to jail. If you pass, earn $5, and move forward 3 tiles.",
         animationSpeed: {
             cardAlreadyDiscovered: {
                 disappearMS: 8000,
@@ -87,6 +89,8 @@ export const tileEffectMap = {
                 numQuestions: 1,
                 player,
                 uiEngine,
+                spoilMoney: true,
+                withMoney: true,
                 scoreTriggers: {
                     0: {
                         effectText: 'Go to jail.',
@@ -115,7 +119,7 @@ export const tileEffectMap = {
     },
     "King of the Hill (Trivia)": {
         description: "Bobby has some questions for you. Answer his questions or go to jail.",
-        effectText: "Answer a King of the Hill trivia question. If you fail, go to jail. If you pass, move forward 3 tiles.",
+        effectText: "Answer a King of the Hill trivia question with a 15-second time limit. If you fail, go to jail. If you pass, earn $5, and move forward 3 tiles.",
         animationSpeed: {
             cardAlreadyDiscovered: {
                 disappearMS: 8000,
@@ -128,6 +132,8 @@ export const tileEffectMap = {
                 numQuestions: 1,
                 player,
                 uiEngine,
+                spoilMoney: true,
+                withMoney: true,
                 scoreTriggers: {
                     0: {
                         effectText: 'Go to jail.',
@@ -156,7 +162,7 @@ export const tileEffectMap = {
     },
     "Invincible (Trivia)": {
         description: "The Viltrims have arrived. Answer their questions or go to jail.",
-        effectText: "Answer an Invinsible trivia question. If you fail, di- I mean, go to jail. If you pass, move forward 3 tiles.",
+        effectText: "Answer an Invinsible trivia question with a 15-second time limit. If you fail, di- I mean, go to jail. If you pass, earn $5, and move forward 3 tiles.",
         animationSpeed: {
             cardAlreadyDiscovered: {
                 disappearMS: 8000,
@@ -173,6 +179,8 @@ export const tileEffectMap = {
                 numQuestions: 1,
                 player,
                 uiEngine,
+                spoilMoney: true,
+                withMoney: true,
                 scoreTriggers: {
                     0: {
                         effectText: 'Go to jail.',
@@ -345,7 +353,7 @@ export const tileEffectMap = {
     },
     "Wordle": {
         description: 'Wordle',
-        effectText: 'Play a game of Wordle, with a 90-second time limit. If you get the word, move forwards 3 tiles. If not, go to jail. Add $2 for every score you get.',
+        effectText: 'Play a game of Wordle, with a 90-second time limit. If you get the word, move forwards 3 tiles. If not, go to jail. Add $2 for every point you get.',
         animationSpeed: {
             cardAlreadyDiscovered: {
                 disappearMS: 6000,
@@ -362,6 +370,8 @@ export const tileEffectMap = {
                 targetWord: game.fetchedRandomWord,
                 uiEngine,
                 spoilWord: true,
+                spoilMoney: true,
+                withMoney: true,
                 getScoreTriggers: (score) => {
                     if (score === Wordle.WORD_LENGTH * 2) { // Found word
                         return {
@@ -382,7 +392,7 @@ export const tileEffectMap = {
                 }
             });
 
-            const results = await wordleGame.run(true, false, {
+            await wordleGame.run(true, false, {
                 durationMS: 90000,
                 onComplete: async (resolve) => {
                     if (!wordleGame.gameEnded) {
@@ -390,9 +400,6 @@ export const tileEffectMap = {
                     }
                 }
             });
-
-            game.moneyRaised += results.score * 2;
-            console.log(results);
         }
     },
     "Starbucks Dark Roast Coffee": {

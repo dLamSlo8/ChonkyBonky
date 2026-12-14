@@ -9,6 +9,8 @@ export default class Wordle {
         getScoreTriggers,
         uiEngine,
         spoilWord,
+        spoilMoney,
+        withMoney
     }) {
         this.player = player;
         this.currentWord = '';
@@ -27,7 +29,9 @@ export default class Wordle {
         this.flavorText = null;
         this.gameEnded = false;
         this.spoilWord = spoilWord ?? false;
+        this.spoilMoney = spoilMoney ?? false;
         this.keydownController = null;
+        this.withMoney = withMoney;
 
         const charCount = {};
 
@@ -37,6 +41,8 @@ export default class Wordle {
 
         this.charCount = charCount;
     }
+
+    static MONEY_MULTIPLIER = 2;
 
     set score(score) {
         this._score = score;
@@ -351,7 +357,7 @@ export default class Wordle {
         }
     }
 
-    async endGame(foundWord, noDelay) {
+    async endGame(foundWord, noDelay, timeRanOut) {
         this.gameEnded = true;
 
         return new Promise(async (resolve) => {
@@ -370,7 +376,7 @@ export default class Wordle {
 
             modalContentWrapperEle.innerHTML = htmlModalContent(htmlGameResultContent({
                 player: this.player,
-                heading: `You ${foundWord ? 'found' : 'did not find'} the target word${this.spoilWord ? ` <strong class="text-black">"${this.targetWord}"</strong>` : ''}, and scored ${foundWord ? 'the maximum of ' : ''}${this.score} points ($${this.score})${` in ${this.storedWords.length} turn${this.storedWords.length !== 1 ? 's' : ''}`}${this.stopwatch && !this.stopwatch.durationMS ? `, in ${Stopwatch.format(this.stopwatch.elapsedMS, true)}` : ''}. ${this.flavorText}`,
+                heading: `You ${foundWord ? 'found' : 'did not find'} the target word${this.spoilWord ? ` <strong class="text-black">"${this.targetWord}"</strong>` : ''}, and scored ${foundWord ? 'the maximum of ' : ''}${this.score} points ${this.spoilMoney ? `($${this.score * 2})` : ''}${` in ${this.storedWords.length} turn${this.storedWords.length !== 1 ? 's' : ''}`}${this.stopwatch && !timeRanOut ? `, with ${Stopwatch.format(this.stopwatch.elapsedMS, true)} remaining` : ''}. ${this.flavorText}`,
                 effectText: this.scoreTrigger?.effectText
             }));
 
@@ -384,6 +390,13 @@ export default class Wordle {
                 // End game, apply effects.
                 this.uiEngine.dialogAPI.hide('hide-manual');
                 modalContentWrapperEle.classList.add('select-none');
+
+                if (this.withMoney) {
+                    this.uiEngine.game.moneyRaised += this.score * Wordle.MONEY_MULTIPLIER;
+
+                    await waitForDOMUpdate();
+                    await sleep(300);
+                }
 
                 await sleep(200);
 
