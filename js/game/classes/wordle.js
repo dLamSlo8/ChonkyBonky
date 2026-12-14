@@ -224,11 +224,11 @@ export default class Wordle {
     }
 
     static WORD_LENGTH = 5;
-
     static MAX_STORED_WORDS = 6;
 
     handleValidate() {
         const correctCharCount = {};
+        const presentCharCount = {};
         let presentChars = new Set();
         let score = 0;
 
@@ -244,6 +244,7 @@ export default class Wordle {
             const targetChar = this.targetWord[idx];
             const tileEle = this.rowEle.querySelector(`.js-wordle-game-board__tile[data-idx="${idx}"]`);
             const keyboardLetterEle = this.uiEngine.dialogSlotEle.querySelector(`.js-wordle-keyboard__letter[data-letter="${currentChar}"]`);
+            
             if (currentChar === targetChar) {
                 score += 2;
 
@@ -254,10 +255,15 @@ export default class Wordle {
                 }
             }
             else {
+                const totalPresentCount = this.charCount[currentChar] - (correctCharCount[currentChar] ?? 0);
                 // Check for present elsewhere, using character count.
-                if (this.charCount[currentChar] > 0 && (!correctCharCount[currentChar] || correctCharCount[currentChar] < this.charCount[currentChar])) {
+                if (this.charCount[currentChar] > 0 
+                    && (!correctCharCount[currentChar] || correctCharCount[currentChar] < this.charCount[currentChar])
+                    && (!presentCharCount[currentChar] || presentCharCount[currentChar] < totalPresentCount)
+                ) {
                     score += 1;
                     presentChars.add(currentChar);
+                    presentCharCount[currentChar] = presentCharCount[currentChar] ? presentCharCount[currentChar] + 1 : 1;
                     tileEle.setAttribute('data-present', '');
                     keyboardLetterEle.setAttribute('data-present', '');
                 }
