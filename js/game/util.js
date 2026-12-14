@@ -41,7 +41,7 @@ export const randomizeArr = (arr) => {
 
 export const getPlayerImgURL = (playerName) => `/img/game/${playerName.toLowerCase()}-piece.png`;
 
-export const getResolveMS = (charCount) => charCount * 20;
+export const getResolveMS = (charCount) => charCount * 15;
 
 // Path length at which the player on the tile would be centered. (index 0 = tile 1, index 1 = tile 2, etc.)
 export const tileLengthArr = [
