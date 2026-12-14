@@ -1038,7 +1038,7 @@ export default class Minigame {
 
         const minigameContentContainerEle = uiEngine.dialogSlotEle.querySelector('.js-modal__content-wrapper');
         const rollOptions = Array.from(uiEngine.dialogSlotEle.querySelectorAll('.js-minigame__roll-option'));
-        const rollResult = 2//getRandomNumber(0, rollOptions.length);
+        const rollResult = getRandomNumber(0, rollOptions.length);
 
         await UIEngine.spin({
             values: rollOptions,

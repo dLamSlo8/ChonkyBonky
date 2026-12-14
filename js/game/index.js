@@ -22,10 +22,10 @@ startGameButton.addEventListener('click', async () => {
         await game.movePlayerToTile(playerName, 1);
     }
 
-    // const minigame = await Minigame.init({ uiEngine });
+    const minigame = await Minigame.init({ uiEngine });
 
-    // await minigame.start();
-    await uiEngine.renderPlayerRoll(true);
+    await minigame.start();
+    // await uiEngine.renderPlayerRoll(true);
 }, { once: true });
 
 document.querySelector('.js-reveal-tiles').addEventListener('click', async () => {
