@@ -1162,7 +1162,7 @@ input {
     display: flex;
     flex-direction: column;
     position: fixed;
-    z-index: 2;
+    z-index: 7;
     bottom: 1.5rem;
     right: 1.5rem;
     width: 350px;
