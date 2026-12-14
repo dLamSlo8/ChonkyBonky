@@ -10,10 +10,10 @@ export default [
         versusType: 1, // 0 = 1v2 - 1 = 1v1v1
         description: `
             <ul class="c-minigame__description">
-                <li>All players will take part in a 3-question quiz about a random topic, each with a 30-second time limit.</li>
-                <li>Your ranking is determined by your final quiz score, then how much time is left on the clock.</li>
+                <li>All players will take part in a 3-question quiz about the topic, each with a 30-second time limit.</li>
+                <li>Your ranking is determined by your final quiz score, and then the remaining time on the clock.</li>
                 <li>In the case of a tie, the rankings will be decided by random roll.</li>
-                <li>The total money earned will increase by $5 for every question answered by the 1st place player.</li>
+                <li>The total money earned will increase by $5 for every question answered by the rank 1 player.</li>
                 <li>
                     <span>Ranking effects are as follows:</span>
                     <ul>
@@ -78,7 +78,7 @@ export default [
         description: `
             <ul class="c-minigame__description">
                 <li>Two random players will select 3 questions from the quiz topic's question bank.</li>
-                <li>The remaining player will take the quiz with a 30-second time limit, and their score will be recorded.</li>
+                <li>The remaining player will take the quiz with a 30-second time limit.</li>
                 <li>The total money earned for this game will increase by $5 for every question answered by the quiz-taker.</li>
                 <li>
                     <span>The effects of the quiz-taker's score are as follows:</span>
@@ -127,13 +127,13 @@ export default [
         versusType: 1, // 1v2 - 1 = 1v1v1
         description: `
             <ul class="c-minigame__description">
-                <li>All players will take part in Wordle with the same word, with a 90-second time limit.</li>
-                <li>Your ranking is determined by your final game score, then the amount of turns used to reach that score, and finally, the remaining time on the clock.</li>
+                <li>All players will take part in Wordle with the same word, each with a 90-second time limit.</li>
+                <li>Your ranking is determined by your final game score, and then the amount of turns used to reach that score, and finally, the remaining time on the clock.</li>
                 <li>Each word you guess will be given a score, from 0-10. For every letter in the correct position, you get 2 points, and incorrect, 1.</li>
                 <li>Your overall score for the game is determined by your best guess.</li>
-                <li>You may click the "Forfeit" button to leave the game early, and your score will be determined by your best guess until that point.</li>
+                <li>You may click the "Forfeit" button to leave the game early, and your score will be determined by your best guess up until that point.</li>
                 <li>In the case of a tie, the rankings will be decided by random roll.</li>
-                <li>The total money earned will increase by $2 for every point earned by the winner.</li>
+                <li>The total money earned will increase by $2 for every point earned by the rank 1 player.</li>
                 <li>
                     <span>Ranking effects are as follows:</span>
                     <ul>
@@ -158,7 +158,7 @@ export default [
                     durationMS: 90000,
                     onComplete: async (resolve) => {
                         if (!wordle.gameEnded) {
-                            resolve(await wordle.endGame(false));
+                            resolve(await wordle.endGame(false, false, true));
                         }
                     }
                 });
@@ -191,9 +191,9 @@ export default [
         description: `
             <ul class="c-minigame__description">
                 <li>Two random players will choose a valid 5-letter English word.</li>
-                <li>The remaining player will play Wordle with the chosen word, and a 90-second time limit, and get a score at the end.</li>
-                <li>Each word you guess will be given a score, from 0-10. For every letter in the correct position, you get 2 points, and incorrect, 1.</li>
-                <li>Your overall score for the game is determined by your best guess.</li>
+                <li>The remaining player will play Wordle with the chosen word, and a 90-second time limit.</li>
+                <li>Each word the Wordle player guesses will be given a score, from 0-10. For every letter in the correct position, they get 2 points, and incorrect, 1.</li>
+                <li>The Wordle player's overall score for the game is determined by their best guess.</li>
                 <li>The total money earned will increase by $2 for every point earned by the Wordle player.</li>
                 <li>
                     <span>The effects of the Wordle player's score are as follows:</span>
@@ -217,7 +217,7 @@ export default [
                 durationMS: 90000,
                 onComplete: async (resolve) => {
                     if (!wordle.gameEnded) {
-                        resolve(await wordle.endGame(false));
+                        resolve(await wordle.endGame(false, false, true));
                     }
                 }
             });
