@@ -166,8 +166,6 @@ export default class UIEngine {
         playerOrderActiveItem?.removeAttribute('data-active');
         playerOrderItem?.setAttribute('data-active', '');
 
-        console.log(playerName);
-
         if (playerState?.isJail) {
             // Lookahead to see if more ifJailed, otherwise, player is out of jail.
             if (!player.playerState[1]?.isJail) {
@@ -360,6 +358,11 @@ export default class UIEngine {
             await waitForDOMUpdate();
 
             const closeButton = this.dialogSlotEle.querySelector('.js-card-discovered__close');
+            const testButton = this.dialogSlotEle.querySelector('.js-card-discovered__show-small');
+
+            testButton.addEventListener('click', () => {
+                document.querySelector('.js-card').setAttribute('data-test-small', '');
+            }, { once: true });
 
             closeButton.addEventListener('click', async () => {
                 this.dialogAPI.hide('hide-manual');
@@ -416,10 +419,6 @@ export default class UIEngine {
             const cardTimerProgressEle = cardDisplayEle.querySelector('.js-card-timer-progress-inner');
             const existingCardEle = cardDisplayEle.querySelector('.js-card');
             
-            setTimeout(() => {
-                resolve();
-            }, tile.animationSpeed?.cardAlreadyDiscovered?.resolveMS ?? DEFAULT_CARD_ALREADY_DISCOVERED_RESOLVE_MS); // Default is 4000ms.
-
             if (existingCardEle) { // If card exists, delete first.
                 cardDisplayEle.setAttribute('data-invisible', '');
 
@@ -462,6 +461,9 @@ export default class UIEngine {
                 }, 300);
             }, { once: true, signal: this.abortController.signal });
 
+            setTimeout(() => {
+                resolve();
+            }, tile.animationSpeed?.cardAlreadyDiscovered?.resolveMS ?? DEFAULT_CARD_ALREADY_DISCOVERED_RESOLVE_MS); // Default is 4000ms.
         });
     }
 

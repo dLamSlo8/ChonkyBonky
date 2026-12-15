@@ -89,7 +89,10 @@ export const htmlModalCardDiscovered = (tile) => `
     <div class="c-card-discovered">
         <span class="c-card-discovered__tag">Card Discovered!</span>
         ${htmlCard(tile)}
-        <button class="c-btn js-card-discovered__close" data-variant="active">Continue</button>
+        <div class="flex items-center gap-3">
+            <button class="c-btn js-card-discovered__close" data-variant="active">Continue</button>
+            <button class="c-btn js-card-discovered__show-small" data-variant="active">Show Small</button>
+        </div>
     </div>
 `;
 
@@ -371,14 +374,16 @@ export const htmlPlayerSelector = (currPlayerName) => {
 }
 
 export const htmlPlayerStateTooltip = ({
+    numProtection,
     numSkip,
     numJail,
     tileCountMap,
     rollBuff,
     rollDebuff
 }) => `
-    ${numSkip ? `<li class="c-player-state"><img src="/img/game/status-effects/Skip.png" alt="Skip icon" /><span>: ${numSkip ?? 0}</span></li>` : ''}
-    ${numJail ? `<li class="c-player-state"><img src="/img/game/status-effects/Jail.png" alt="Jail icon" /><span>: ${numJail ?? 0}</span></li>` : ''}
+    ${numProtection ? `<li class="c-player-state"><img src="/img/game/status-effects/Protection.png" alt="Protection icon" /><span>: ${numProtection}</span></li>` : ''}
+    ${numSkip ? `<li class="c-player-state"><img src="/img/game/status-effects/Skip.png" alt="Skip icon" /><span>: ${numSkip}</span></li>` : ''}
+    ${numJail ? `<li class="c-player-state"><img src="/img/game/status-effects/Jail.png" alt="Jail icon" /><span>: ${numJail}</span></li>` : ''}
     ${Object.keys(tileCountMap).map((tileName) => `
         <li class="c-player-state">
             <img src="${tileCountMap[tileName].tile.effectImageURL ?? tileCountMap[tileName].tile.imageURL}" alt="${tileCountMap[tileName].tile.name}" />
@@ -517,7 +522,6 @@ export const htmlMinigameChooseWordContent = () => `
     </div>
 `
 
-
 export const htmlMinigameResultContent = ({
     player,
     heading,
@@ -554,6 +558,66 @@ export const htmlGameResultContent = (playerRankArr, buttonText) => `
         `).join('')}
     </ul>
     <button class="c-btn js-btn__game-result" data-variant="active">${buttonText}</button>
+`;
+
+export const htmlPlayerProtectionTooltip = (protectedTileImgURL) => `
+    <img src="/img/game/status-effects/Protection.png" alt="Protection icon" />
+    <span class="text-black">Protected</span>
+    <img src="${protectedTileImgURL}" alt="" />
+`;
+
+export const htmlNumberGuesserHigher = (triesLeft) => `
+    <div class="c-number-guesser__higher js-number-guesser__higher" data-tries="${triesLeft}">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-arrow-up"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
+        <span class="text-accent">Higher</span>
+    </div>
+`;
+
+export const htmlNumberGuesserLower = (triesLeft) => `
+    <div class="c-number-guesser__lower js-number-guesser__lower" data-tries="${triesLeft}">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-arrow-down"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
+        <span class="text-accent">Lower</span>
+    </div>
+`;
+
+export const htmlNumberGuesserCorrect = (triesLeft) => `
+    <div class="c-number-guesser__higher js-number-guesser__correct" data-tries="${triesLeft}">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-check"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        <span class="text-accent">Correct!</span>
+    </div>
+`;
+
+export const htmlNumberGuesser = (player, triesLeft, withEndEarly) => `
+    <div class="c-number-guesser js-number-guesser">
+        <div class="flex items-center gap-3">
+            <img class="c-player-img" src="${player.imageURL}" />
+            <div class="c-stopwatch ml-auto js-stopwatch" data-invisible></div>
+        </div>
+        <h3 class="c-modal__content-header">Tries Left: <span class="text-black js-number-guesser__tries-left">${triesLeft}</span></h3>
+        <div class="c-number-guesser__number-wrapper">
+            <div class="c-number-guesser__number-wrapper-inner js-number-guesser__number-wrapper">
+                <div class="c-number-guesser__number-tile js-number-guesser__number-tile"></div>
+            </div>
+            
+        </div>
+        <div class="c-number-guesser__keyboard">
+            <div class="c-number-guesser__keyboard-row">
+                ${[0, 1, 2, 3, 4].map((number, idx) => `
+                    <div class="c-number-guesser__keyboard-number js-number-guesser__keyboard-number" data-number="${number}"${idx === 0 ? ' data-disabled' : ''}>${number}</div>    
+                `).join('')}
+            </div>
+            <div class="c-number-guesser__keyboard-row">
+                ${[5, 6, 7, 8, 9].map((number) => `
+                    <div class="c-number-guesser__keyboard-number js-number-guesser__keyboard-number" data-number="${number}">${number}</div>    
+                `).join('')}
+            </div>
+            <div class="c-number-guesser__keyboard-row">
+                <div class="c-number-guesser__keyboard-enter js-number-guesser__keyboard-enter">enter</div>
+                <div class="c-number-guesser__keyboard-back js-number-guesser__keyboard-back">back</div>
+            </div>
+        </div>
+        ${withEndEarly ? `<button class="c-btn js-number-guesser__end-early" data-variant="active" data-disabled>Forfeit</button>` : ''}
+    </div>
 `;
 
 export const textPlayerRollHeader = (playerName) => `${playerName}'s turn`;

@@ -25,4 +25,5 @@
 
 * {
     touch-action: manipulation;
+    -ms-touch-action: manipulation;
 }

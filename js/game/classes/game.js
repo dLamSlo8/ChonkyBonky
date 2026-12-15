@@ -7,6 +7,7 @@ import Jail from './jail.js';
 import Wordle from './wordle.js';
 import Minigame from './minigame.js';
 import { sounds } from '../audio.js';
+import { htmlPlayerProtectionTooltip } from '../html-blocks.js';
 
 export default class Game {
     constructor(
@@ -340,11 +341,33 @@ export default class Game {
     }
 
     async sendPlayerToJail(playerName) {
-        return new Promise((resolve) => {
+        return new Promise(async (resolve) => {
             const player = this.players[playerName];
             const currTile = this.tiles[player.tileNum - 1];
             const tilePlayersOccupied = [...currTile._playersOccupied];
             
+            if (player.numProtection > 0) { // If protected, ignore.
+                await (() => {
+                    return new Promise(async (resolve) => {
+                        const playerProtectionEle = player.htmlEle.querySelector('.js-player__protection');
+
+                        playerProtectionEle.innerHTML = htmlPlayerProtectionTooltip('/img/game/status-effects/Jail.png');
+                        playerProtectionEle.removeAttribute('data-invisible');
+
+                        await sleep(1500);
+                        
+                        playerProtectionEle.setAttribute('data-invisible', '');
+                        playerProtectionEle.addEventListener('transitionend', () => {
+                            playerProtectionEle.innerHTML = '';
+                            resolve();
+                        }, { once: true });
+                    });
+                })();
+
+                player.numProtection--;
+                return resolve();
+            }
+
             if (!this.jail.playersOccupied.includes(playerName)) {
                 tilePlayersOccupied.splice(tilePlayersOccupied.findIndex((name) => name === playerName), 1);
 

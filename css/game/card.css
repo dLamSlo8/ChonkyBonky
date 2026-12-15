@@ -13,6 +13,14 @@
     aspect-ratio: var(--aspect-ratio, 850 / 1203);
     padding: var(--padding, 2rem 2rem 3rem 2rem);
     box-shadow: var(--shadow-elevation-medium);
+
+    &[data-test-small] {
+        width: 300px;
+
+        & .c-card__text {
+            font-size: 0.75rem;
+        }
+    }
 }
 
 .c-card__text {

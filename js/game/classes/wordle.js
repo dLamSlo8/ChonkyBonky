@@ -560,7 +560,6 @@ export default class Wordle {
 
             // --- Start - Setup keydown handlers ---
             document.addEventListener('keydown', async (e) => {
-                console.log('keydown');
                 if (e.repeat) return;
 
                 const { key } = e;

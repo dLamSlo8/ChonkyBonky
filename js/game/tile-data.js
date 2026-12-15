@@ -2,6 +2,7 @@ import { textPlayerRollHeader, textPlayerTriggerRollHeader } from "./html-blocks
 import Quiz from './classes/quiz.js';
 import { getRandomNumber } from "./util.js";
 import Wordle from "./classes/wordle.js";
+import NumberGuesser from "./classes/number-guesser.js";
 
 export const tileEffectMap = {
     "King of the Hill - Cotton Hill": {
@@ -23,11 +24,17 @@ export const tileEffectMap = {
                 },
                 tile: this
             }])));
+
+            console.log('done');
         }
     },
     "Umamusume (Trivia)": {
         description: "Haru Urara wants to play. Answer her questions or go to jail.",
         effectText: "Answer an Umamusume trivia question with a 15-second time limit. If you fail, go to jail. If you pass, earn $5, and move forward 3 tiles.",
+        fullImageData: {
+            padding: "2rem",
+            smallPadding: "2rem 2rem 1.3rem 2rem"
+        },
         trigger: async function(player, uiEngine) {
             const quiz = Quiz.init({
                 topic: 'Umamusume',
@@ -283,7 +290,8 @@ export const tileEffectMap = {
         description: "Through the power of friendship, you gather all your opponents together.",
         effectText: "Pulls all players to your tile.",
         fullImageData: {
-            padding: '2rem 2rem 5.5rem 2rem'
+            padding: "2rem 2rem 5.5rem 2rem",
+            smallPadding: "2rem 2rem 4rem 2rem"
         },
         trigger: async function(player, uiEngine, game) {
             const validPlayers = game.playerOrder.filter((playerName) => playerName !== player.name && player.tileNum !== game.players[playerName].tileNum);
@@ -296,6 +304,48 @@ export const tileEffectMap = {
                 };
             }
             await game.movePlayersToTiles(playerTilesMap);
+        }
+    },
+    "Number Guesser": {
+        description: "Guess how old Andy is turning this year!",
+        effectText: "Play a game of guess a number between 1 and 99, with a 30-second time limit and 4 tries. Guess correctly or close enough (+-5), then move forwards 1 tile (+1 tile for each turn remaining.) Otherwise, go to jail. Earn money based on how close you get.",
+        trigger: async function(player, uiEngine, game) {
+            const numberGuesser = new NumberGuesser({
+                player,
+                uiEngine,
+                spoilNumber: true,
+                spoilMoney: true,
+                withMoney: true,
+                getScoreTriggers: (numberGuesser) => {
+                    if (numberGuesser.score <= 5) {
+                        return {
+                            effectText: `Move forward ${numberGuesser.triesLeft + 1} tiles.`,
+                            trigger: async function(player, uiEngine, game) {
+                                await game.movePlayerNumTiles(player.name, numberGuesser.triesLeft + 1);
+                            }
+                        }
+                    }
+                    else {
+                        return {
+                            effectText: 'Go to jail.',
+                            trigger: async function(player, uiEngine, game) {
+                                await game.sendPlayerToJail(player.name);
+                            }
+                        }
+                    }
+                }
+            });
+
+            const results = await numberGuesser.run(true, false, {
+                durationMS: 30000,
+                onComplete: async (resolve) => {
+                    if (!numberGuesser.gameEnded) {
+                        resolve(await numberGuesser.endGame(false, false, true));
+                    }
+                }
+            });
+
+            console.log(results);
         }
     },
     "Wordle": {
@@ -460,12 +510,27 @@ export const tileEffectMap = {
                 }
             ]);
         }
+    },
+    "Tokyo Revenger's Climax Card": {
+        description: "You've climaxed.",
+        effectText: "You are protected from the next negative affect applied to you. Move forward 2 tiles.",
+        fullImageData: {
+            aspectRatio: '891/1245',
+            padding: "2rem 2rem 5rem 2.5rem",
+            smallPadding: "2rem 2rem 3rem 2.5rem"
+        },
+        trigger: async function(player, uiEngine, game) {
+            await player.addProtection(1);
+            await game.movePlayerNumTiles(player.name, 2);
+        }
     }
 };
 
 export default [
     "King of the Hill - Cotton Hill",
+    "Tokyo Revenger's Climax Card",
     "Derek Sleeping",
+    "Number Guesser",
     "Wordle",
     "SIX SEVEN",
     "King of the Hill - Cotton Hill",

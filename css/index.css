@@ -1287,7 +1287,7 @@ input {
 }
 
 .c-player:has(.c-player-img:hover) {
-    z-index: 1;
+    z-index: 2;
 }
 
 .c-player-img:hover + .c-player__state-wrapper:has(.c-player-state) {
@@ -1554,7 +1554,7 @@ input {
 
 .c-game-result-section__heading {
     color: var(--black);
-    font-size: 1.75rem;
+    font-size: 1.6rem;
     text-align: center;
 }
 
@@ -1648,4 +1648,26 @@ input {
     transform: rotate(2deg);
     width: 24%;
     z-index: 3;
+}
+
+.c-player__protection {
+    position: absolute;
+    bottom: calc(100% + 1rem);
+    left: 50%;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-evenly;
+    gap: 1rem;
+    padding: 0.25rem;
+    border-radius: 0.25rem;
+    width: max-content;
+    background-color: var(--white);
+    box-shadow: var(--shadow-elevation-low);
+}
+
+.c-player__protection img {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
 }

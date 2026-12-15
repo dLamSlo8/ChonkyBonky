@@ -53,8 +53,8 @@ export default class Minigame {
     static #MAX_QUIZ_QUESTIONS = 3;
     
     static ROUND_NUM_PARAMS = {
-        start: 4,
-        interval: 3
+        start: 2,
+        interval: 2
     };
 
     static #get1v2WordleEffect(score) {
@@ -761,11 +761,9 @@ export default class Minigame {
                 switch (this.type) {
                     case 'wordle':
                         htmlContent = htmlModalContentWithHeader(`Target Word: ${this.results[0].targetWord}`, htmlMinigame1v1v1ResultsContent(this.results, foundTie ? 'Break Ties' : `Roll for Reward - ${this.results[0].player.name}`, !foundTie, this.type, money));
-                        scoreMultiplier = Wordle.MONEY_MULTIPLIER;
                         break;
                     case 'quiz':
                         htmlContent = htmlModalContent(htmlMinigame1v1v1ResultsContent(this.results, foundTie ? 'Break Ties' : `Roll for Reward - ${this.results[0].player.name}`, !foundTie, this.type, money));
-                        scoreMultiplier = Quiz.MONEY_MULTIPLIER;
                         break;
                     case 'number-guess':
                         htmlContent = htmlModalContentWithHeader(`Target Number: ${this.results[0].targetNumber}`, htmlMinigame1v1v1ResultsContent(this.results, foundTie ? 'Break Ties' : `Roll for Reward - ${this.results[0].player.name}`, !foundTie, this.type, money));
@@ -793,13 +791,13 @@ export default class Minigame {
                                 
                                 switch (this.type) {
                                     case 'wordle':
-                                        htmlContent = htmlModalContentWithHeader(`Target Word: ${this.results[0].targetWord}`, htmlMinigame1v1v1ResultsContent(this.results, `Roll for Reward - ${this.results[0].player.name}`, true, this.type));
+                                        htmlContent = htmlModalContentWithHeader(`Target Word: ${this.results[0].targetWord}`, htmlMinigame1v1v1ResultsContent(this.results, `Roll for Reward - ${this.results[0].player.name}`, true, this.type, money));
                                         break;
                                     case 'quiz':
-                                        htmlContent = htmlModalContent(htmlMinigame1v1v1ResultsContent(this.results, `Roll for Reward - ${this.results[0].player.name}`, true, this.type));
+                                        htmlContent = htmlModalContent(htmlMinigame1v1v1ResultsContent(this.results, `Roll for Reward - ${this.results[0].player.name}`, true, this.type, money));
                                         break;
                                     case 'number-guess':
-                                        htmlContent = htmlModalContentWithHeader(`Target Number: ${this.results[0].targetNumber}`, htmlMinigame1v1v1ResultsContent(this.results, `Roll for Reward - ${this.results[0].player.name}`, true, this.type));
+                                        htmlContent = htmlModalContentWithHeader(`Target Number: ${this.results[0].targetNumber}`, htmlMinigame1v1v1ResultsContent(this.results, `Roll for Reward - ${this.results[0].player.name}`, true, this.type, money));
                                         break;
                                 }
 
@@ -837,13 +835,13 @@ export default class Minigame {
                 
                 switch (this.type) {
                     case 'wordle':
-                        htmlContent = htmlModalContentWithHeader(`Target Word: ${this.results[0].targetWord}`, htmlMinigame1v1v1ResultsContent(this.results, 'End Minigame and Apply Effects', true, this.type));
+                        htmlContent = htmlModalContentWithHeader(`Target Word: ${this.results[0].targetWord}`, htmlMinigame1v1v1ResultsContent(this.results, 'End Minigame and Apply Effects', true, this.type, money));
                         break;
                     case 'quiz':
-                        htmlContent = htmlModalContent(htmlMinigame1v1v1ResultsContent(this.results, 'End Minigame and Apply Effects', true, this.type));
+                        htmlContent = htmlModalContent(htmlMinigame1v1v1ResultsContent(this.results, 'End Minigame and Apply Effects', true, this.type, money));
                         break;
                     case 'number-guess':
-                        htmlContent = htmlModalContentWithHeader(`Target Number: ${this.results[0].targetNumber}`, htmlMinigame1v1v1ResultsContent(this.results, 'End Minigame and Apply Effects', true, this.type));
+                        htmlContent = htmlModalContentWithHeader(`Target Number: ${this.results[0].targetNumber}`, htmlMinigame1v1v1ResultsContent(this.results, 'End Minigame and Apply Effects', true, this.type, money));
                         break;
                 }
                 
@@ -914,7 +912,7 @@ export default class Minigame {
 
             // Get 3 random rewards.
             const minigameRewardKeys = Object.keys(Minigame.#minigameRandomRewards);
-            let rewardItems = getRandomArrValues(minigameRewardKeys, 3);
+            let rewardItems = ["rollAdd", "rollMultiplier", "skipAllPlayers"];//getRandomArrValues(minigameRewardKeys, 3);
 
             rewardItems = rewardItems.map((name) => Minigame.#minigameRandomRewards[name]());
             minigameContentContainerEle.innerHTML = htmlModalContentWithHeader(`Rolling for ${playerName}'s Reward`, htmlMinigameRollRewardsContent(rewardItems));
@@ -924,7 +922,7 @@ export default class Minigame {
             await sleep(100);
 
             const rollOptions = Array.from(this.uiEngine.dialogSlotEle.querySelectorAll('.js-minigame__roll-option'));
-            const rollResult = getRandomNumber(0, rollOptions.length);
+            const rollResult = 2//getRandomNumber(0, rollOptions.length);
 
             await UIEngine.spin({
                 values: rollOptions,
@@ -1048,7 +1046,7 @@ export default class Minigame {
 
         const minigameContentContainerEle = uiEngine.dialogSlotEle.querySelector('.js-modal__content-wrapper');
         const rollOptions = Array.from(uiEngine.dialogSlotEle.querySelectorAll('.js-minigame__roll-option'));
-        const rollResult = getRandomNumber(0, rollOptions.length);
+        const rollResult = 0//getRandomNumber(0, rollOptions.length);
 
         await UIEngine.spin({
             values: rollOptions,
