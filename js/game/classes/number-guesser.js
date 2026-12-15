@@ -9,18 +9,21 @@ export default class NumberGuesser {
         getScoreTriggers,
         spoilNumber,
         spoilMoney,
+        spoilBestGuess,
         withMoney,
+        targetNumber
     }) {
         this.player = player;
         this.uiEngine = uiEngine;
         this.getScoreTriggers = getScoreTriggers;
         this.spoilNumber = spoilNumber;
         this.spoilMoney = spoilMoney;
+        this.spoilBestGuess = spoilBestGuess;
         this.withMoney = withMoney;
         this._score = 100;
         this.bestGuess = null;
         this.currentNumberStr = '';
-        this.targetNumber = getRandomNumber(1, 99);
+        this.targetNumber = targetNumber ?? getRandomNumber(1, 99);
         this.keydownController = null;
         this._triesLeft = NumberGuesser.MAX_TRIES;
         this.triesLeftEle = null;
@@ -100,7 +103,7 @@ export default class NumberGuesser {
             this.keydownController.abort();
 
             const modalContentWrapperEle = this.uiEngine.dialogSlotEle.querySelector('.js-modal__content-wrapper');
-            const scoreTrigger = this.getScoreTriggers(this);
+            const scoreTrigger = this.getScoreTriggers?.(this);
 
             if (!noDelay) {
                 await sleep(700);
@@ -112,7 +115,7 @@ export default class NumberGuesser {
 
             modalContentWrapperEle.innerHTML = htmlModalContent(htmlMinigameResultContent({
                 player: this.player,
-                heading: `You ${foundNumber ? 'found' : 'did not find'} the target number${this.spoilNumber ? ` <strong class="text-black">${this.targetNumber}</strong>` : ''}${foundNumber && this.spoilMoney ? ` and consequently earned $${this.money}` : ''}. ${!foundNumber ? (this.checkedNumberStrs.length ? `Your best guess, ${this.bestGuess}, was ${this.score} away, ${this.spoilMoney ? `earning you $${this.money}. ` : ''}` : 'You literally did not try') : ''}${this.checkedNumberStrs.length ? `You did this in ${this.checkedNumberStrs.length} tr${this.checkedNumberStrs.length === 1 ? 'y' : 'ies'}` : ''}${this.stopwatch && !timeRanOut && this.checkedNumberStrs.length ? `, with ${Stopwatch.format(this.stopwatch.elapsedMS, true)} remaining` : ''}. ${this.flavorText}`,
+                heading: `You ${foundNumber ? 'found' : 'did not find'} the target number${this.spoilNumber ? ` <strong class="text-black">${this.targetNumber}</strong>` : ''}${foundNumber && this.spoilMoney ? ` and consequently earned $${this.money}` : ''}. ${!foundNumber ? (this.checkedNumberStrs.length ? `Your best guess${this.spoilBestGuess ? `, ${this.bestGuess},` : ''} was ${this.score} away, ${this.spoilMoney ? `earning you $${this.money}. ` : ''}` : 'You literally did not try') : ''}${this.checkedNumberStrs.length ? `You did this in ${this.checkedNumberStrs.length} tr${this.checkedNumberStrs.length === 1 ? 'y' : 'ies'}` : ''}${this.stopwatch && !timeRanOut && this.checkedNumberStrs.length ? `, with ${Stopwatch.format(this.stopwatch.elapsedMS, true)} remaining` : ''}. ${this.flavorText}`,
                 effectText: scoreTrigger?.effectText
             }));
 
@@ -142,7 +145,8 @@ export default class NumberGuesser {
                     player: this.player,
                     score: this.score,
                     turns: this.checkedNumberStrs.length,
-                    targetWord: this.targetWord,
+                    money: this.money,
+                    targetNumber: this.targetNumber,
                     timeMS: this.stopwatch ? this.stopwatch.elapsedMS : null
                 });
             }, { once: true });
@@ -235,6 +239,10 @@ export default class NumberGuesser {
                             if (this.triesLeft === 0) {
                                 resolve(await this.endGame());
                             }
+
+                            const forfeitBtn = this.uiEngine.dialogSlotEle.querySelector('.js-number-guesser__end-early');
+
+                            forfeitBtn?.removeAttribute('data-disabled');
                         }
                     }
                 }

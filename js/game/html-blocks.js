@@ -238,8 +238,8 @@ export const htmlMinigame1v1v1ResultsContent = (minigameResults, buttonText, wit
                     <div class="flex items-center space-x-2">
                         <img class="c-player-img" src="/img/game/${player.name.toLowerCase()}-piece.png" alt="" />
                         <div class="c-minigame__results-item-content">
-                            <span><strong class="text-black">Score:</strong> ${score}</span>
-                            ${minigameType === 'wordle' ? `<span><strong class="text-black">Turns:</strong> ${turns}</span>` : ''}
+                            ${minigameType !== 'number-guesser' ? `<span><strong class="text-black">Score:</strong> ${score}</span>` : `<span><strong class="text-black">How Close:</strong> ${score}</span>`}
+                            ${minigameType === 'wordle' || minigameType === 'number-guesser' ? `<span><strong class="text-black">Turns:</strong> ${turns}</span>` : ''}
                             <span><strong class="text-black">Time Remaining:</strong> ${Stopwatch.format(timeMS, true)}</span>
                         </div>
                     </div>
@@ -254,7 +254,7 @@ export const htmlMinigame1v1v1ResultsContent = (minigameResults, buttonText, wit
     </div>
 `;
 
-export const htmlMinigame1v2ResultsContent = ({ minigameResult, buttonText, oneP, twoP, effectTextMap, versusLabels, money }) => `
+export const htmlMinigame1v2ResultsContent = ({ minigameResult, buttonText, oneP, twoP, effectTextMap, versusLabels, money, type }) => `
     <div class="flex flex-col items-center gap-6">
         <div class="flex flex-col items-start gap-4">
             <div class="flex flex-col items-start gap-3">
@@ -262,7 +262,7 @@ export const htmlMinigame1v2ResultsContent = ({ minigameResult, buttonText, oneP
                 <div class="flex items-center gap-3">
                     <img class="c-player-img" src="${oneP.imageURL}" />
                     <div class="flex flex-col items-start gap-2">
-                        <span class="text-black"><strong class="text-black">Score:</strong> ${minigameResult.score}</span>
+                        <span class="text-black"><strong class="text-black">${type === 'number-guesser' ? 'How Close:' : 'Score:'}</strong> ${minigameResult.score}</span>
                         <span class="text-black"><strong class="text-black">Effect:</strong> ${effectTextMap[oneP.name]}</span>
                     </div>
                 </div>
@@ -598,7 +598,6 @@ export const htmlNumberGuesser = (player, triesLeft, withEndEarly) => `
             <div class="c-number-guesser__number-wrapper-inner js-number-guesser__number-wrapper">
                 <div class="c-number-guesser__number-tile js-number-guesser__number-tile"></div>
             </div>
-            
         </div>
         <div class="c-number-guesser__keyboard">
             <div class="c-number-guesser__keyboard-row">
@@ -617,6 +616,33 @@ export const htmlNumberGuesser = (player, triesLeft, withEndEarly) => `
             </div>
         </div>
         ${withEndEarly ? `<button class="c-btn js-number-guesser__end-early" data-variant="active" data-disabled>Forfeit</button>` : ''}
+    </div>
+`;
+
+export const htmlMinigameChooseNumberContent = () => `
+    <div class="c-number-guesser">
+        <div class="c-number-guesser__number-wrapper">
+            <div class="c-number-guesser__number-wrapper-inner js-number-guesser__number-wrapper">
+                <div class="c-number-guesser__number-tile js-number-guesser__number-tile"></div>
+            </div>
+            
+        </div>
+        <div class="c-number-guesser__keyboard">
+            <div class="c-number-guesser__keyboard-row">
+                ${[0, 1, 2, 3, 4].map((number, idx) => `
+                    <div class="c-number-guesser__keyboard-number js-number-guesser__keyboard-number" data-number="${number}"${idx === 0 ? ' data-disabled' : ''}>${number}</div>    
+                `).join('')}
+            </div>
+            <div class="c-number-guesser__keyboard-row">
+                ${[5, 6, 7, 8, 9].map((number) => `
+                    <div class="c-number-guesser__keyboard-number js-number-guesser__keyboard-number" data-number="${number}">${number}</div>    
+                `).join('')}
+            </div>
+            <div class="c-number-guesser__keyboard-row">
+                <div class="c-number-guesser__keyboard-enter js-number-guesser__keyboard-enter">enter</div>
+                <div class="c-number-guesser__keyboard-back js-number-guesser__keyboard-back">back</div>
+            </div>
+        </div>
     </div>
 `;
 

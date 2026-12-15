@@ -1,7 +1,8 @@
-import { htmlMinigameDescription1v1v1Content, htmlMinigameQuizRollContent, htmlMinigameRollContent, htmlMinigame1v1v1ResultsContent, htmlModalContent, htmlModalContentWithHeader, htmlPlayerAnimator, htmlModal, htmlMinigameRollRewardsContent, htmlMinigameDescription1v2Content, htmlMinigameChooseQuizQuestionsContent, htmlMinigame1v2ResultsContent, htmlMinigameDescription1v1v1WithPlayerOrder, htmlMinigameChooseWordContent } from "../html-blocks.js";
+import { htmlMinigameDescription1v1v1Content, htmlMinigameQuizRollContent, htmlMinigameRollContent, htmlMinigame1v1v1ResultsContent, htmlModalContent, htmlModalContentWithHeader, htmlPlayerAnimator, htmlModal, htmlMinigameRollRewardsContent, htmlMinigameDescription1v2Content, htmlMinigameChooseQuizQuestionsContent, htmlMinigame1v2ResultsContent, htmlMinigameDescription1v1v1WithPlayerOrder, htmlMinigameChooseWordContent, htmlMinigameChooseNumberContent } from "../html-blocks.js";
 import minigameData from "../minigame-data.js";
 import quizData, { allQuizTopics } from "../quiz-data/index.js";
 import { waitForDOMUpdate, sleep, getPlayerImgURL, PLAYER_NAMES, getRandomArrValues, randomizeArr, getRandomNumber } from "../util.js";
+import NumberGuesser from "./number-guesser.js";
 import Quiz from "./quiz.js";
 import UIEngine from "./ui-engine.js";
 import Wordle from "./wordle.js";
@@ -27,7 +28,6 @@ export default class Minigame {
         quizTopic,
         sortFn,
         checkResultsEqual,
-        getScoreMove,
         run
     }) {
         this.type = type;
@@ -40,7 +40,6 @@ export default class Minigame {
         this.results = [];
         this.sortFn = sortFn;
         this.checkResultsEqual = checkResultsEqual;
-        this.getScoreMove = getScoreMove;
         this.run = run;
     }
 
@@ -56,6 +55,60 @@ export default class Minigame {
         start: 2,
         interval: 2
     };
+
+    static #get1v2NumberGuesserEffect(score) {
+        if (score >= 0 && score <= 5) {
+            return {
+                oneP: {
+                    move: 3,
+                    text: 'Move forwards 3 tiles + remove all skips and jails',
+                    textAdd: ' + random reward.'
+                },
+                twoP: {
+                    move: -3,
+                    text: 'Move backwards 3 tiles.'
+                }
+            }
+        }
+        else if (score >= 6 && score <= 10) {
+            return {
+                oneP: {
+                    move: 2,
+                    text: 'Move forwards 2 tiles.'
+                },
+                twoP: {
+                    move: -2,
+                    text: 'Move backwards 2 tiles.'
+                }
+            }
+        }
+        else if (score >= 11 && score <= 20) {
+            return {
+                oneP: {
+                    move: -2,
+                    text: 'Move backwards 2 tiles.'
+                },
+                twoP: {
+                    move: 2,
+                    text: 'Move forwards 2 tiles.'
+                }
+            }
+        }
+        else {
+            return {
+                oneP: {
+                    move: -2,
+                    text: 'Move backwards 2 tiles, then go to jail.'
+                },
+                twoP: {
+                    move: 3,
+                    text: 'Move forwards 3 tiles',
+                    textAdd: ' + (possible) random reward and remove all skips and jails.'
+                }
+            }
+
+        }
+    }
 
     static #get1v2WordleEffect(score) {
         if (score >= 0 && score <= 4) {
@@ -339,6 +392,99 @@ export default class Minigame {
         });
     }
 
+    selectNumber() {
+        return new Promise(async (resolve) => {
+            const buttonStartEle = this.uiEngine.dialogSlotEle.querySelector('.js-minigame__start');
+            const minigameContentContainerEle = this.uiEngine.dialogSlotEle.querySelector('.js-modal__content-wrapper');
+
+            buttonStartEle.addEventListener('click', async () => {
+                minigameContentContainerEle.setAttribute('data-invisible', '');
+
+                await sleep(500);
+
+                minigameContentContainerEle.innerHTML = htmlModalContentWithHeader('Type a number between 1 and 99, and press "Enter".', htmlMinigameChooseNumberContent());
+
+                await waitForDOMUpdate();
+
+                minigameContentContainerEle.removeAttribute('data-invisible');
+
+                let currentNumber = '';
+                const thisUIEngine = this.uiEngine;
+                const zeroEle = this.uiEngine.dialogSlotEle.querySelector('.js-number-guesser__keyboard-number[data-number="0"]');
+                const tileEle = thisUIEngine.dialogSlotEle.querySelector(`.js-number-guesser__number-tile`);
+
+                function handleKeypress(key) {
+                    if (/^[0-9]$/.test(key) && currentNumber.length < NumberGuesser.MAX_DIGITS && (key !== '0' || currentNumber.length)) {
+                        currentNumber += key;
+                        tileEle.textContent = currentNumber;
+                        zeroEle.removeAttribute('data-disabled');
+                    }
+
+                    if (key === 'Backspace' && currentNumber.length > 0) {
+                        if (currentNumber.length === 1) {
+                            zeroEle.setAttribute('data-disabled', '');
+                        }
+                        
+                        currentNumber = currentNumber.slice(0, -1);
+                        tileEle.textContent = currentNumber;
+                    }
+                }
+
+                function handleKeydown(e) {
+                    if (e.repeat) return;
+
+                    const { key } = e;
+
+                    if (key === 'Enter') {
+                        if (currentNumber.length) {
+                            resolve(currentNumber);
+                            document.removeEventListener('keydown', handleKeydown);
+                        }
+                        else {
+                            tileEle.addEventListener('animationend', () => {
+                                tileEle.removeAttribute('data-incorrect');
+                            }, { once: true });
+
+                            tileEle.setAttribute('data-incorrect', '');
+                        }
+                    }
+                    else {
+                        handleKeypress(key);
+                    }
+                }
+
+                document.addEventListener('keydown', handleKeydown);
+
+                this.uiEngine.dialogSlotEle.querySelectorAll('.js-number-guesser__keyboard-number').forEach((ele) => {
+                    ele.addEventListener('click', async () => {
+                        handleKeypress(ele.getAttribute('data-number'));
+                    })
+                })
+
+                const backBtn = this.uiEngine.dialogSlotEle.querySelector('.js-number-guesser__keyboard-back');
+                const enterBtn = this.uiEngine.dialogSlotEle.querySelector('.js-number-guesser__keyboard-enter');
+
+                backBtn.addEventListener('click', async () => {
+                    handleKeypress('Backspace');
+                });
+
+                enterBtn.addEventListener('click', async () => {
+                    if (currentNumber.length) {
+                        resolve(currentNumber);
+                        document.removeEventListener('keydown', handleKeydown);
+                    }
+                    else {
+                        tileEle.addEventListener('animationend', () => {
+                            tileEle.removeAttribute('data-incorrect');
+                        }, { once: true });
+
+                        tileEle.setAttribute('data-incorrect', '');
+                    }
+                });
+            })
+        });
+    }
+
     /**
      * 
      * @returns Promise<question[]> Quiz questions
@@ -444,6 +590,9 @@ export default class Minigame {
             else if (this.type === 'quiz') {
                 minigameInput = await this.selectQuizQuestions();
             }
+            else {
+                minigameInput = parseInt(await this.selectNumber());
+            }
 
             this.uiEngine.dialogAPI.hide('hide-manual');
 
@@ -469,9 +618,12 @@ export default class Minigame {
                     scoreEffects = Minigame.#get1v2QuizEffect(minigameResult.score);
                     scoreMultiplier = Quiz.MONEY_MULTIPLIER;
                     break;
+                case 'number-guesser':
+                    scoreEffects = Minigame.#get1v2NumberGuesserEffect(minigameResult.score);
+                    break;
             }
 
-            const money = minigameResult.score * scoreMultiplier;
+            const money = this.type === 'number-guesser' ? minigameResult.money : minigameResult.score * scoreMultiplier;
 
             for (const playerName of PLAYER_NAMES) {
                 if (playerName === oneP.name) {
@@ -595,6 +747,7 @@ export default class Minigame {
                             minigameResult,
                             oneP,
                             twoP,
+                            type: this.type,
                             versusLabels: this.versusLabels,
                             buttonText: 'End Minigame and Apply Effects',
                             effectTextMap: newEffectTextMap,
@@ -611,8 +764,7 @@ export default class Minigame {
             })();
 
             if (minigameResult.rewardWinner === null) { // Already ended game when there was no reward winner.
-                resolve();
-                return ;
+                return resolve();
             }
 
             const finishBtnEle = this.uiEngine.dialogSlotEle.querySelector('.js-btn__minigame-result');
@@ -752,11 +904,11 @@ export default class Minigame {
                     case 'quiz':
                         scoreMultiplier = Quiz.MONEY_MULTIPLIER;
                         break;
-                    case 'number-guess':
+                    case 'number-guesser':
                         break;
                 }
 
-                money = this.results[0].score * scoreMultiplier;
+                money = this.type === 'number-guesser' ? this.results[0].money : this.results[0].score * scoreMultiplier;
 
                 switch (this.type) {
                     case 'wordle':
@@ -765,7 +917,7 @@ export default class Minigame {
                     case 'quiz':
                         htmlContent = htmlModalContent(htmlMinigame1v1v1ResultsContent(this.results, foundTie ? 'Break Ties' : `Roll for Reward - ${this.results[0].player.name}`, !foundTie, this.type, money));
                         break;
-                    case 'number-guess':
+                    case 'number-guesser':
                         htmlContent = htmlModalContentWithHeader(`Target Number: ${this.results[0].targetNumber}`, htmlMinigame1v1v1ResultsContent(this.results, foundTie ? 'Break Ties' : `Roll for Reward - ${this.results[0].player.name}`, !foundTie, this.type, money));
                         break;
                 }
@@ -796,7 +948,7 @@ export default class Minigame {
                                     case 'quiz':
                                         htmlContent = htmlModalContent(htmlMinigame1v1v1ResultsContent(this.results, `Roll for Reward - ${this.results[0].player.name}`, true, this.type, money));
                                         break;
-                                    case 'number-guess':
+                                    case 'number-guesser':
                                         htmlContent = htmlModalContentWithHeader(`Target Number: ${this.results[0].targetNumber}`, htmlMinigame1v1v1ResultsContent(this.results, `Roll for Reward - ${this.results[0].player.name}`, true, this.type, money));
                                         break;
                                 }
@@ -840,7 +992,7 @@ export default class Minigame {
                     case 'quiz':
                         htmlContent = htmlModalContent(htmlMinigame1v1v1ResultsContent(this.results, 'End Minigame and Apply Effects', true, this.type, money));
                         break;
-                    case 'number-guess':
+                    case 'number-guesser':
                         htmlContent = htmlModalContentWithHeader(`Target Number: ${this.results[0].targetNumber}`, htmlMinigame1v1v1ResultsContent(this.results, 'End Minigame and Apply Effects', true, this.type, money));
                         break;
                 }
@@ -912,7 +1064,7 @@ export default class Minigame {
 
             // Get 3 random rewards.
             const minigameRewardKeys = Object.keys(Minigame.#minigameRandomRewards);
-            let rewardItems = ["rollAdd", "rollMultiplier", "skipAllPlayers"];//getRandomArrValues(minigameRewardKeys, 3);
+            let rewardItems = getRandomArrValues(minigameRewardKeys, 3);
 
             rewardItems = rewardItems.map((name) => Minigame.#minigameRandomRewards[name]());
             minigameContentContainerEle.innerHTML = htmlModalContentWithHeader(`Rolling for ${playerName}'s Reward`, htmlMinigameRollRewardsContent(rewardItems));
@@ -922,7 +1074,7 @@ export default class Minigame {
             await sleep(100);
 
             const rollOptions = Array.from(this.uiEngine.dialogSlotEle.querySelectorAll('.js-minigame__roll-option'));
-            const rollResult = 2//getRandomNumber(0, rollOptions.length);
+            const rollResult = getRandomNumber(0, rollOptions.length);
 
             await UIEngine.spin({
                 values: rollOptions,
@@ -1046,7 +1198,7 @@ export default class Minigame {
 
         const minigameContentContainerEle = uiEngine.dialogSlotEle.querySelector('.js-modal__content-wrapper');
         const rollOptions = Array.from(uiEngine.dialogSlotEle.querySelectorAll('.js-minigame__roll-option'));
-        const rollResult = 0//getRandomNumber(0, rollOptions.length);
+        const rollResult = 4//getRandomNumber(0, rollOptions.length);
 
         await UIEngine.spin({
             values: rollOptions,

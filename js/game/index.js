@@ -41,10 +41,10 @@ import UIEngine from './classes/ui-engine.js';
                         await game.movePlayerToTile(playerName, 1);
                     }
 
-                    // const minigame = await Minigame.init({ uiEngine });
+                    const minigame = await Minigame.init({ uiEngine });
 
-                    // await minigame.start();
-                    await uiEngine.renderPlayerRoll(true);
+                    await minigame.start();
+                    // await uiEngine.renderPlayerRoll(true);
                     startGameButton.removeAttribute('data-hidden');
                     resolve();
                 }, { once: true });

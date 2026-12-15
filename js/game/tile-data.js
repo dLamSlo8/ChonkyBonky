@@ -308,12 +308,13 @@ export const tileEffectMap = {
     },
     "Number Guesser": {
         description: "Guess how old Andy is turning this year!",
-        effectText: "Play a game of guess a number between 1 and 99, with a 30-second time limit and 4 tries. Guess correctly or close enough (+-5), then move forwards 1 tile (+1 tile for each turn remaining.) Otherwise, go to jail. Earn money based on how close you get.",
+        effectText: "Play a game of guess a number between 1 and 99, with a 30-second time limit and 5 tries. Guess correctly or close enough (+-5), then move forwards 1 tile (+1 tile for each turn remaining.) Otherwise, go to jail. Earn money based on how close you get.",
         trigger: async function(player, uiEngine, game) {
             const numberGuesser = new NumberGuesser({
                 player,
                 uiEngine,
                 spoilNumber: true,
+                spoilBestGuess: true,
                 spoilMoney: true,
                 withMoney: true,
                 getScoreTriggers: (numberGuesser) => {
