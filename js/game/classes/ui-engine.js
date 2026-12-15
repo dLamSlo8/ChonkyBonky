@@ -15,8 +15,8 @@ export default class UIEngine {
         this.gameBoardEle = gameRootEle.querySelector('.js-game-board');
         this.dialogRootEle = dialogRootEle;
         this.dialogSlotEle = dialogRootEle.querySelector('.js-dialog-slot');
+        this.abortController = new AbortController();
 
-        const html = document.documentElement;
         const dialog = new A11yDialog(dialogRootEle);
 
         const handleScrollLock = (e) => e.preventDefault();
@@ -414,6 +414,27 @@ export default class UIEngine {
              */
             const cardDisplayEle = this.gameRootEle.querySelector('[data-section="card-display"]');
             const cardTimerProgressEle = cardDisplayEle.querySelector('.js-card-timer-progress-inner');
+            const existingCardEle = cardDisplayEle.querySelector('.js-card');
+            
+            setTimeout(() => {
+                resolve();
+            }, tile.animationSpeed?.cardAlreadyDiscovered?.resolveMS ?? DEFAULT_CARD_ALREADY_DISCOVERED_RESOLVE_MS); // Default is 4000ms.
+
+            if (existingCardEle) { // If card exists, delete first.
+                cardDisplayEle.setAttribute('data-invisible', '');
+
+                await sleep(300);
+
+                existingCardEle.remove();
+                cardTimerProgressEle.removeAttribute('data-active');
+                cardTimerProgressEle.style.removeProperty('--card-disappear-speed');
+                cardDisplayEle.style.setProperty('--translate-x', '0px');
+
+                this.abortController.abort();
+                this.abortController = new AbortController();
+
+                await sleep(500);
+            }
 
             cardDisplayEle.insertAdjacentHTML('afterbegin', htmlCard(tile, true));
             cardDisplayEle.removeAttribute('data-invisible');
@@ -439,11 +460,8 @@ export default class UIEngine {
                     cardTimerProgressEle.style.removeProperty('--card-disappear-speed');
                     cardDisplayEle.style.setProperty('--translate-x', '0px');
                 }, 300);
-            }, { once: true });
+            }, { once: true, signal: this.abortController.signal });
 
-            setTimeout(() => {
-                resolve();
-            }, tile.animationSpeed?.cardAlreadyDiscovered?.resolveMS ?? DEFAULT_CARD_ALREADY_DISCOVERED_RESOLVE_MS); // Default is 4000ms.
         });
     }
 

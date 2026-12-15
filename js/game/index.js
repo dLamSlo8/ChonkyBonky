@@ -18,8 +18,6 @@ import UIEngine from './classes/ui-engine.js';
         leftArrow.removeAttribute('data-hidden', '');
     });
 
-  
-
     while (true) {
         await (() => {
             return new Promise((resolve) => {
@@ -38,7 +36,7 @@ import UIEngine from './classes/ui-engine.js';
                     roundsUntilMinigameEle.textContent = Minigame.ROUND_NUM_PARAMS.start - 1;
 
                     gameDetailsEle.removeAttribute('data-invisible');
-                    await uiEngine.renderInitialRoll();
+                    // await uiEngine.renderInitialRoll();
                     for (const playerName of game.playerOrder) {
                         await game.movePlayerToTile(playerName, 1);
                     }

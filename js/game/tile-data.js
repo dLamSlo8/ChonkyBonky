@@ -464,6 +464,7 @@ export const tileEffectMap = {
 };
 
 export default [
+    "King of the Hill - Cotton Hill",
     "Derek Sleeping",
     "Wordle",
     "SIX SEVEN",
