@@ -518,7 +518,7 @@ export const htmlMinigameChooseWordContent = () => `
 `
 
 
-export const htmlGameResultContent = ({
+export const htmlMinigameResultContent = ({
     player,
     heading,
     effectText
@@ -535,6 +535,25 @@ export const htmlGameResultContent = ({
         }
         <button class="c-btn js-game-continue" data-variant="active">Continue</button>
     </div>
+`;
+
+export const htmlGameResultContent = (playerRankArr, buttonText) => `
+    <ul class="c-minigame__results-list">
+        ${playerRankArr.map(({ player, rank }) => `
+            <li class="c-minigame__results-item">
+                <span class="c-minigame__results-item-rank">${rank}.</span>
+                <div class="flex flex-col space-y-2">
+                    <div class="flex items-center space-x-2">
+                        <img class="c-player-img" src="/img/game/${player.name.toLowerCase()}-piece.png" alt="" />
+                        <div class="c-minigame__results-item-content">
+                            <span><strong class="text-black">Tile:</strong> ${player.tileNum}</span>
+                        </div>
+                    </div>
+                </div>
+            </li>
+        `).join('')}
+    </ul>
+    <button class="c-btn js-btn__game-result" data-variant="active">${buttonText}</button>
 `;
 
 export const textPlayerRollHeader = (playerName) => `${playerName}'s turn`;

@@ -43,10 +43,16 @@ export default class Player {
     }
 
     set position(position) {
-        document.documentElement.style.setProperty(`--player-${this.name.toLowerCase()}-position-x`, `${position.x}px`);
-        document.documentElement.style.setProperty(`--player-${this.name.toLowerCase()}-position-y`, `${position.y}px`);
+        if (position === null) {
+            document.documentElement.style.removeProperty(`--player-${this.name.toLowerCase()}-position-x`);
+            document.documentElement.style.removeProperty(`--player-${this.name.toLowerCase()}-position-y`);
+        }
+        else {
+            document.documentElement.style.setProperty(`--player-${this.name.toLowerCase()}-position-x`, `${position.x}px`);
+            document.documentElement.style.setProperty(`--player-${this.name.toLowerCase()}-position-y`, `${position.y}px`);
+        }
 
-        this._position = {...position};
+        this._position = {...(position ?? { x: 0, y: 0})};
     }
 
     set playerState(playerState) {

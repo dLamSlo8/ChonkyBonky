@@ -1,5 +1,5 @@
-import { htmlCard, htmlCustomPlayerRollHeader, htmlInitialRollBase, htmlInitialRollPlayer, htmlInitialRollPlayerOrderItem, htmlModalCardDiscovered, htmlPlayerOrderItem, htmlTileClipPath, htmlTileImg, textPlayerRollHeader, htmlBasePlayerRoll, textJailRollSubheader, htmlPlayerSelector, htmlPlayerRollState } from '../html-blocks.js';
-import { DEFAULT_CARD_ALREADY_DISCOVERED_DISAPPEAR_MS, DEFAULT_CARD_ALREADY_DISCOVERED_RESOLVE_MS, getRandomNumber, LEAVE_JAIL_ROLL_RESULTS, ROLL_CHANCE_67, ROLL_RESULT_CALC_TRANSITION_MS, sleep, TILE_IMG_PATH, waitForDOMUpdate } from '../util.js';
+import { htmlCard, htmlCustomPlayerRollHeader, htmlInitialRollBase, htmlInitialRollPlayer, htmlInitialRollPlayerOrderItem, htmlModalCardDiscovered, htmlPlayerOrderItem, htmlTileClipPath, htmlTileImg, textPlayerRollHeader, htmlBasePlayerRoll, textJailRollSubheader, htmlPlayerSelector, htmlPlayerRollState, htmlModal, htmlModalContentWithHeader, htmlGameResultContent, htmlPlayerAnimator } from '../html-blocks.js';
+import { DEFAULT_CARD_ALREADY_DISCOVERED_DISAPPEAR_MS, DEFAULT_CARD_ALREADY_DISCOVERED_RESOLVE_MS, getRandomNumber, LEAVE_JAIL_ROLL_RESULTS, ROLL_CHANCE_67, ROLL_RESULT_CALC_TRANSITION_MS, sleep, TILE_IMG_PATH, waitForDOMUpdate, getPlayerImgURL, submitScore } from '../util.js';
 import Game from './game.js';
 import { PLAYER_NAMES } from '../util.js';
 import Minigame from './minigame.js';
@@ -305,8 +305,13 @@ export default class UIEngine {
             }
         });
 
-        const { block, updatedPlayerState } = await this.game.movePlayerNumTiles(playerName, rollResult);
+        const { block, updatedPlayerState, gameEnded } = await this.game.movePlayerNumTiles(playerName, rollResult);
         await this.hidePlayerRoll();
+
+        if (gameEnded) {
+            await this.renderGameEnded();
+            return ;
+        }
 
         if (!updatedPlayerState) { // B/c of a tile trigger, no longer need to update playerState b/c it already happened.
             player.playerState = player.playerState.slice(1);
@@ -331,7 +336,12 @@ export default class UIEngine {
         }
 
         if (rollResult && newTileNum !== 1 && newTileNum !== 67 && !block) {
-            await this.game.tiles[newTileNum - 1].trigger?.(player, this, this.game);
+            const gameEnded = await this.game.tiles[newTileNum - 1].trigger?.(player, this, this.game);
+            
+            if (gameEnded) {
+                await this.renderGameEnded();
+                return ;
+            }
         }
 
         for (const playerName of this.game.playerOrder) {
@@ -642,6 +652,190 @@ export default class UIEngine {
         })
     }
 
+    async renderGameEnded() {
+        return new Promise(async (resolve) => {
+            // First thing to do is send data to Upstash Redis.
+            try {
+                console.log(await submitScore(this.game.moneyRaised));
+            }
+            catch (err) {
+                console.log(err);
+            }
+
+            const allPlayers = Object.values(this.game.players);
+            let playersRanked = [];
+
+            allPlayers.sort((player1, player2) => player2.tileNum - player1.tileNum);
+
+            for (let idx = 0; idx < allPlayers.length; idx++) {
+                const player = allPlayers[idx];
+                const prevPlayer = allPlayers[idx - 1];
+                const rank = prevPlayer ? (
+                        player.tileNum === prevPlayer.tileNum ? playersRanked[idx - 1].rank : playersRanked[idx - 1].rank + 1) : 1;
+
+                const newResult = {
+                    player,
+                    rank,
+                };
+                
+                playersRanked.push(newResult);
+            }
+
+            let tiedResults = [];
+            let foundTie = false;
+            
+            for (let idx = 0; idx < playersRanked.length; idx++) {
+                const result = playersRanked[idx];
+                const prevResult = playersRanked[idx - 1];
+
+                if (prevResult) {
+                    if (prevResult.rank === result.rank) {
+                        foundTie = true;
+                        tiedResults.push(result);
+                    }
+                    else {
+                        if (foundTie) {
+                            break;
+                        }
+
+                        tiedResults.pop();
+                        tiedResults.push(result);
+                    }
+                }
+                else {
+                    tiedResults.push(result);
+                }
+            }
+
+            this.dialogSlotEle.innerHTML = htmlModal({
+                title: 'Game Complete',
+                htmlContent: htmlModalContentWithHeader(`Congratulations, you've raised $${this.game.moneyRaised} for Andy's $23867913840913890461029340923 get-out-of-jail fund. 
+                    Please play again to <s class="text-black">give us more money</s> bail our CEO out!`, htmlGameResultContent(playersRanked, foundTie ? 'Break Ties' : 'Play Again'))
+            })
+
+            await waitForDOMUpdate();
+
+            this.dialogAPI.show();
+
+            let minigameResultBtnEle = this.dialogSlotEle.querySelector('.js-btn__game-result');
+            let minigameContentContainerEle = this.dialogSlotEle.querySelector('.js-modal__content-wrapper');
+                
+            if (foundTie) {
+                await (() => {
+                    return new Promise((resolve) => {
+                        minigameResultBtnEle.addEventListener('click', async () => {
+                            const finalResults = await this.handleTies(tiedResults, playersRanked);
+                            
+                            minigameContentContainerEle.innerHTML = htmlModalContentWithHeader(`Congratulations, you've raised $${this.game.moneyRaised} for Andy's $23867913840913890461029340923 get-out-of-jail fund. 
+                            Please play again to <s class="text-black">give us more money</s> bail our CEO out!`, htmlGameResultContent(finalResults, 'Play Again'));
+
+                            await waitForDOMUpdate();
+
+                            minigameContentContainerEle.removeAttribute('data-invisible');
+                            resolve();
+                        }, { once: true });
+                    })
+                })();
+            }
+
+            minigameResultBtnEle = this.dialogSlotEle.querySelector('.js-btn__game-result');
+            minigameContentContainerEle = this.dialogSlotEle.querySelector('.js-modal__content-wrapper');
+
+            /* 
+                1. Clear board defs.
+                2. Delete all <images>.
+                3. Clear all player state wrappers.
+                4. Exit.
+                5. Create new game with new tiles.
+            */
+            minigameResultBtnEle.addEventListener('click', () => {
+                const boardDefs = this.gameRootEle.querySelector('.js-game-board__defs');
+                const boardCopyDefs = this.gameRootEle.querySelector('.js-game-board-copy__defs');
+                const boardImages = this.gameRootEle.querySelectorAll('image');
+                const playerStateWrappers = this.gameRootEle.querySelectorAll('.js-player__state-wrapper');
+                const gameDetailsContainer = this.gameRootEle.querySelector('.js-game-details-container');
+                const headerPlayerOrder = document.querySelector('.js-header-player-order');
+
+                this.dialogAPI.hide('hide-manual');
+                minigameContentContainerEle.classList.add('select-none');
+
+                boardImages.forEach((ele) => ele.remove());
+                boardDefs.innerHTML = '';
+                boardCopyDefs.innerHTML = '';
+
+
+                this.game.playerOrder.forEach((playerName) => {
+                    this.game.players[playerName].position = null;
+                });
+
+                playerStateWrappers.forEach((ele) => ele.innerHTML = '');
+                headerPlayerOrder.setAttribute('data-hidden', '');
+
+                gameDetailsContainer.setAttribute('data-invisible', '');
+                this.game.moneyRaised = 0;
+                this.game.roundNum = 1;
+                resolve();
+            }, { once: true });
+        })
+    }
+
+    async handleTies(tiedResults, playerRanks) {
+        const minigameContentContainerEle = this.dialogSlotEle.querySelector('.js-modal__content-wrapper');
+
+        return new Promise(async (resolve) => {
+            let finalResults = playerRanks.filter(({ rank }) => rank < tiedResults[0].rank);
+
+            while (tiedResults.length > 1) {
+                minigameContentContainerEle.setAttribute('data-invisible', '');
+
+                await sleep(500);
+
+                // --- Start - Rolling for tie ---
+                minigameContentContainerEle.innerHTML = htmlModalContentWithHeader(`Rolling for rank ${tiedResults[0].rank}`, htmlPlayerAnimator());
+                
+                await waitForDOMUpdate();
+
+                const playerAnimatorImgEle = this.dialogSlotEle.querySelector('.js-player-animator__img');
+                const winningPlayerIdx = getRandomNumber(0, tiedResults.length);
+
+                minigameContentContainerEle.removeAttribute('data-invisible');
+
+                await UIEngine.spin({
+                    values: tiedResults.map(({ player }) => player.name),
+                    value: tiedResults[winningPlayerIdx].player.name,
+                    tickFn: (value) => {
+                        playerAnimatorImgEle.setAttribute('src', getPlayerImgURL(value));
+                    }
+                });
+
+                await sleep(500);
+
+                finalResults.push(tiedResults[winningPlayerIdx]);
+                tiedResults.splice(winningPlayerIdx, 1);
+                tiedResults = tiedResults.map((result) => ({
+                    ...result,
+                    rank: result.rank + 1
+                }));
+            }
+
+            finalResults.push(tiedResults[0]);
+
+            if (finalResults.length === PLAYER_NAMES.length - 1) { // If first two are tie, add last one.
+                finalResults.push({
+                    ...playerRanks[playerRanks.length - 1],
+                    rank: playerRanks[playerRanks.length - 1].rank + 1
+                });
+            }
+
+            await sleep(500);
+
+            minigameContentContainerEle.setAttribute('data-invisible', '');
+
+            await sleep(500);
+
+            resolve(finalResults);
+        });
+    }
     /**
      * 
      * @param {*} rollButtonEle

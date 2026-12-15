@@ -1,4 +1,4 @@
-import { htmlGameResultContent, htmlModalQuiz, htmlModalQuizBaseContent, htmlModalQuizBaseHeader, htmlModalQuizQuestion } from '../html-blocks.js';
+import { htmlMinigameResultContent, htmlModalQuiz, htmlModalQuizBaseContent, htmlModalQuizBaseHeader, htmlModalQuizQuestion } from '../html-blocks.js';
 import allQuizData from '../quiz-data/index.js';
 import { waitForDOMUpdate, sleep, getRandomNumber } from '../util.js';
 import Stopwatch from './stopwatch.js';
@@ -78,7 +78,7 @@ export default class Quiz {
             
             const resultFlavorText = this.resultText[resultTextType][getRandomNumber(0, this.resultText[resultTextType].length)];
             const formattedStopwatchTime = this.quizStopwatch ? Stopwatch.format(this.quizStopwatch.elapsedMS, true) : null;
-            quizContentContainerEle.innerHTML = htmlGameResultContent({
+            quizContentContainerEle.innerHTML = htmlMinigameResultContent({
                 player: this.player,
                 heading: `You answered ${this.score} out of ${this.questionArr.length} questions correctly${formattedStopwatchTime && !timeRanOut ? `, with ${formattedStopwatchTime} remaining` : ''}${this.spoilMoney ? `, earning a total of $${this.score * 5}` : ''}. ${resultFlavorText ?? ''}`,
                 effectText: this.scoreTriggers?.[this.score].effectText

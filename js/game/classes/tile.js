@@ -60,7 +60,7 @@ export default class Tile {
 
 
     async trigger(playerName, uiEngine, game) {
-        await this.triggerCallback(playerName, uiEngine, game);
+        return await this.triggerCallback(playerName, uiEngine, game);
     }
     
     set playersOccupied(playerNameArr) {
