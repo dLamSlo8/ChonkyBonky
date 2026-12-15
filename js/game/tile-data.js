@@ -140,8 +140,9 @@ export const tileEffectMap = {
         description: "The Viltrims have arrived. Answer their questions or go to jail.",
         effectText: "Answer an Invinsible trivia question with a 15-second time limit. If you fail, di- I mean, go to jail. If you pass, earn $5, and move forward 3 tiles.",
         fullImageData: {
-            padding: '2rem 2.5rem 3rem 2.5rem',
-            smallPadding: '2rem'
+            padding: '2rem 2.5rem 2.8rem 2.5rem',
+            smallPadding: '2rem',
+            smallFontSize: '0.9rem'
         },
         trigger: async function(player, uiEngine) {
             const quiz = Quiz.init({
@@ -178,7 +179,7 @@ export const tileEffectMap = {
         }
     },
     "Aero Pegasus Beyblade": {
-        description: "Aero Pegasus lets it rip, blowing you in any direction based on your luck.",
+        description: "You let it rip with Aero Pegasus, and it blows you in either direction based on your luck.",
         effectText: "Moves you either +3 tiles or -3 tiles based on another dice roll.",
         triggeredRollEffectText: 'If 0, move -3 tiles, if 1, move +3 tiles.',
         trigger: async function(player, uiEngine) {
@@ -298,10 +299,10 @@ export const tileEffectMap = {
         }
     },
     "Wordle": {
-        description: 'Wordle',
+        description: 'Time to spin the wheel as usury chat.',
         effectText: 'Play a game of Wordle, with a 90-second time limit. If you get the word, move forwards 1 tile (+1 tile for each turn remaining after solving.) If not, go to jail. Add $2 for every point you get.',
         fullImageData: {
-            padding: '2rem 2rem 4rem 2rem',
+            padding: '2rem 2rem 2.5rem 2rem',
             smallPadding: '2rem 2rem 1rem 2rem'
         },
         trigger: async function(player, uiEngine, game) {
@@ -397,23 +398,92 @@ export const tileEffectMap = {
                 }
             ]);
         }
+    },
+    "Invincible - THINK MARK": {
+        description: "Omni-Man has a polite conversation with Mark after taking a train ride.",
+        effectText: "Find the nearest player at most 8 tiles away from you. Fly to them, and drag them 4 tiles forwards, and skip their next turn.",
+        trigger: async function(player, uiEngine, game) {
+            const closestPlayer = game.getClosestPlayer(player, 8);
+            console.log(closestPlayer);
+            if (!closestPlayer) {
+                return ;
+            }
+
+            const { block } = await game.movePlayerToTile(player.name, closestPlayer.tileNum);
+
+            if (block) {
+                return ;
+            }
+
+            const playerNumTilesMap = {
+                [player.name]: 4,
+                [closestPlayer.name]: 4
+            };
+
+            const { gameEnded } = await game.movePlayersNumTiles(playerNumTilesMap);
+
+            console.log(gameEnded);
+            if (gameEnded) {
+                return gameEnded;
+            }
+
+            await closestPlayer.addPlayerState([
+                {
+                    isSkip: true
+                }
+            ]);
+        }
+    },
+    "Pump and Dump": {
+        description: "Buy high, sell low. ChonkyBonky acknowledges doing this, but we have decided not to accept any of the consequences.",
+        effectText: "All other players move back 2 tiles, and the total game money decreases by 20.",
+        trigger: async function(player, uiEngine, game) {
+            const otherPlayers = game.getOtherPlayers(player.name);
+            const playerTileNumMap = {};
+
+            otherPlayers.forEach((player) => playerTileNumMap[player.name] = -2);
+
+            game.moneyRaised -= 20;
+            await game.movePlayersNumTiles(playerTileNumMap);
+        }
+    },
+    "SIX SEVEN": {
+        description: "676767676767",
+        effectText: "On your next turn, you can only roll 6 or 7.",
+        trigger: async function(player, uiEngine, game) {
+            await player.addPlayerState([
+                {
+                    rollRange: {
+                        exact: [6, 7]
+                    },
+                    tile: this
+                }
+            ]);
+        }
     }
 };
 
 export default [
     "Derek Sleeping",
     "Wordle",
+    "SIX SEVEN",
     "King of the Hill - Cotton Hill",
     "Heroes of the Storm - Lili",
     "Starbucks Dark Roast Coffee",
     "Umamusume (Trivia)",
+    "Pump and Dump",
     "D.A.D.",
     "Breaking Bad (Trivia)",
     "King of the Hill (Trivia)",
     "Invincible (Trivia)",
+    "Invincible - THINK MARK",
     "Andrew Tate",
     "Frieren",
     "Big Mac",
     "Aero Pegasus Beyblade",
     "D.A.D.",
 ]
+
+// const testArr = Array(65).fill("King of the Hill - Cotton Hill");
+// testArr[62] = "Invincible - THINK MARK";
+// export default testArr;

@@ -1,5 +1,5 @@
 import { getRandomArrValues, waitForDOMUpdate, sleep, getRandomNumber } from "../util.js";
-import { htmlGameResultContent, htmlModal, htmlModalContent, htmlWordle } from '../html-blocks.js';
+import { htmlMinigameResultContent, htmlModal, htmlModalContent, htmlWordle } from '../html-blocks.js';
 import Stopwatch from "./stopwatch.js";
 
 export default class Wordle {
@@ -380,7 +380,7 @@ export default class Wordle {
 
             await sleep(500);
 
-            modalContentWrapperEle.innerHTML = htmlModalContent(htmlGameResultContent({
+            modalContentWrapperEle.innerHTML = htmlModalContent(htmlMinigameResultContent({
                 player: this.player,
                 heading: `You ${foundWord ? 'found' : 'did not find'} the target word${this.spoilWord ? ` <strong class="text-black">"${this.targetWord}"</strong>` : ''}, and scored ${foundWord ? 'the maximum of ' : ''}${this.score} points ${this.spoilMoney ? `($${this.score * 2})` : ''}${` in ${this.storedWords.length} turn${this.storedWords.length !== 1 ? 's' : ''}`}${this.stopwatch && !timeRanOut ? `, with ${Stopwatch.format(this.stopwatch.elapsedMS, true)} remaining` : ''}. ${this.flavorText}`,
                 effectText: this.scoreTrigger?.effectText

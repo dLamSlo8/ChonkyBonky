@@ -132,12 +132,11 @@ export default class Game {
             };
         }
 
-        await this.movePlayersToTiles(resObj);
+        return await this.movePlayersToTiles(resObj);
     }
 
     async movePlayersToTiles(playerTilesMap) {
         let playersToMove = Object.keys(playerTilesMap).map((playerName) => this.players[playerName]).filter((player) => !player.playerState[0]?.isJail);
-
         let isInitialMove = true;
 
         while (playersToMove.length) {
@@ -183,9 +182,16 @@ export default class Game {
                 this.tiles[tileNum - 1].playersOccupied = tileNumToOccupiedMap[tileNum];
             }
 
-            sounds.walk.play();
+            sounds.walk.volume(0.25).play();
 
             this.moneyRaised += totalMoneyChange;
+
+            // Check for end game.
+            if (Object.keys(tileNumToOccupiedMap).filter((tileNum) => tileNum == 67).length) {
+                return {
+                    gameEnded: true
+                };
+            }
 
             const newTiles = Object.keys(newTileNumsPlayersMap).map((tileNum) => this.tiles[tileNum - 1]);
 
@@ -223,6 +229,8 @@ export default class Game {
         }
 
         await sleep(500);
+
+        return {};
     }
 
     /**
@@ -235,7 +243,7 @@ export default class Game {
         const currentPlayerTile = this.players[playerName].tileNum;
         const newTileNum = currentPlayerTile + numTiles;
 
-        return await this.movePlayerToTile(playerName, Math.max(newTileNum, 1));
+        return await this.movePlayerToTile(playerName, Math.min(Math.max(newTileNum, 1), 67));
     }
 
     /**
@@ -258,7 +266,7 @@ export default class Game {
 
         while (playerData.tileNum !== tileNum) {
             if (!isInitialMove) {
-                await sleep(500);
+                await sleep(100);
             }
             else {
                 isInitialMove = false;
@@ -281,7 +289,7 @@ export default class Game {
             const newPlayersOccupied = [...tileData._playersOccupied, playerName];
             
             tileData.playersOccupied = newPlayersOccupied;
-            sounds.walk.play();
+            sounds.walk.volume(0.25).play();
 
             // Check for tile statuses
             if (tileData.status.size) {
@@ -305,7 +313,8 @@ export default class Game {
                 if (block) {
                     return {
                         block,
-                        updatedPlayerState
+                        updatedPlayerState,
+                        gameEnded: tileNum === 67
                     };
                 }
             }
@@ -313,7 +322,8 @@ export default class Game {
 
         await sleep(500); // Still want to sleep a lil at the end to account for tile transition.
         return {
-            updatedPlayerState
+            updatedPlayerState,
+            gameEnded: tileNum === 67
         };
     }
 
