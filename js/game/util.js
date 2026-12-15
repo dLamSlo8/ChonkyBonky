@@ -79,3 +79,17 @@ export const TILE_FULL_IMG_PATH = '/img/game/tiles/full/';
 export const ROLL_RESULT_CALC_TRANSITION_MS = 750;
 
 export const ROLL_CHANCE_67 = 0.005;
+
+export async function submitScore(score) {
+  try {
+    const res = await fetch('/api/value', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ score: Math.round(score) }),
+    });
+    if (!res.ok) return null;
+    return (await res.json()).value;   // the new total
+  } catch {
+    return null;
+  }
+}

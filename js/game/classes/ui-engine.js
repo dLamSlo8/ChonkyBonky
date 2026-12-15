@@ -1,5 +1,5 @@
 import { htmlCard, htmlCustomPlayerRollHeader, htmlInitialRollBase, htmlInitialRollPlayer, htmlInitialRollPlayerOrderItem, htmlModalCardDiscovered, htmlPlayerOrderItem, htmlTileClipPath, htmlTileImg, textPlayerRollHeader, htmlBasePlayerRoll, textJailRollSubheader, htmlPlayerSelector, htmlPlayerRollState, htmlModal, htmlModalContentWithHeader, htmlGameResultContent, htmlPlayerAnimator } from '../html-blocks.js';
-import { DEFAULT_CARD_ALREADY_DISCOVERED_DISAPPEAR_MS, DEFAULT_CARD_ALREADY_DISCOVERED_RESOLVE_MS, getRandomNumber, LEAVE_JAIL_ROLL_RESULTS, ROLL_CHANCE_67, ROLL_RESULT_CALC_TRANSITION_MS, sleep, TILE_IMG_PATH, waitForDOMUpdate, getPlayerImgURL } from '../util.js';
+import { DEFAULT_CARD_ALREADY_DISCOVERED_DISAPPEAR_MS, DEFAULT_CARD_ALREADY_DISCOVERED_RESOLVE_MS, getRandomNumber, LEAVE_JAIL_ROLL_RESULTS, ROLL_CHANCE_67, ROLL_RESULT_CALC_TRANSITION_MS, sleep, TILE_IMG_PATH, waitForDOMUpdate, getPlayerImgURL, submitScore } from '../util.js';
 import Game from './game.js';
 import { PLAYER_NAMES } from '../util.js';
 import Minigame from './minigame.js';
@@ -654,6 +654,14 @@ export default class UIEngine {
 
     async renderGameEnded() {
         return new Promise(async (resolve) => {
+            // First thing to do is send data to Upstash Redis.
+            try {
+                console.log(await submitScore(this.game.moneyRaised));
+            }
+            catch (err) {
+                console.log(err);
+            }
+
             const allPlayers = Object.values(this.game.players);
             let playersRanked = [];
 
