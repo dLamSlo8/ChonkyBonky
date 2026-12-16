@@ -3,6 +3,7 @@ import Quiz from './classes/quiz.js';
 import { getRandomNumber } from "./util.js";
 import Wordle from "./classes/wordle.js";
 import NumberGuesser from "./classes/number-guesser.js";
+import { sounds } from './audio.js';
 
 export const tileEffectMap = {
     "King of the Hill - Cotton Hill": {
@@ -343,7 +344,16 @@ export const tileEffectMap = {
                     if (!numberGuesser.gameEnded) {
                         resolve(await numberGuesser.endGame(false, false, true));
                     }
-                }
+                },
+                countdownSongs: [
+                    {
+                        sound: sounds.thirty2S.volume(0.5)
+                    },
+                    {
+                        sound: sounds.ten2S.volume(0.5),
+                        timeRemainingMS: 11000
+                    }
+                ]
             });
 
             console.log(results);
@@ -392,7 +402,20 @@ export const tileEffectMap = {
                     if (!wordleGame.gameEnded) {
                         resolve(await wordleGame.endGame(false, false, true));
                     }
-                }
+                },
+                countdownSongs: [
+                    {
+                        sound: sounds.jeopardy.volume(0.8)
+                    },
+                    {
+                        sound: sounds.thirtyS.volume(0.5),
+                        timeRemainingMS: 33000
+                    },
+                    {
+                        sound: sounds.tenS.volume(0.6),
+                        timeRemainingMS: 11000
+                    }
+                ]
             });
         }
     },
@@ -524,10 +547,63 @@ export const tileEffectMap = {
             await player.addProtection(1);
             await game.movePlayerNumTiles(player.name, 2);
         }
+    },
+    "Ricky/Roshan": {
+        description: "See, that’s Ricky. He was around during the Ice Age.",
+        effectText: "Frozen. Skip your next turn.",
+        fullImageData: {
+            padding: "2rem 2rem 6.5rem 2rem",
+            smallPadding: "2rem 2rem 4rem 2rem"
+        },
+        trigger: async function(player) {
+            await player.addPlayerState([
+                {
+                    isSkip: true
+                }
+            ])
+        }
+    },
+    "Pokemon UNITE": {
+        description: "Time for Andy’s nightly Pokemon UNITE gaming session and not watching Uma.",
+        effectText: "Move forwards or backwards 2 tiles depending on a dice roll.",
+        fullImageData: {
+            padding: "2rem 1.5rem 5rem 2.5rem",
+            smallPadding: "2rem 1.5rem 3rem 2rem"
+        },
+        trigger: async function(player, uiEngine) {
+            const rollResult = await uiEngine.renderRoll({
+                title: textPlayerRollHeader(player.name),
+                subtitle: textPlayerTriggerRollHeader(this),
+                description: this.triggeredRollEffectText,
+                rollFn: () => {
+                    return getRandomNumber(1, 6);
+                },
+                rollValues: [1, 2, 3, 4, 5, 6]
+            });
+
+            if (rollResult >= 4 && rollResult <= 6) {
+                await player.addPlayerState([
+                    {
+                        rollAdd: 2
+                    }
+                ]);
+            }
+            else {
+                await player.addPlayerState([
+                    {
+                        rollAdd: -2
+                    }
+                ]);
+            }
+
+            await uiEngine.hidePlayerRoll();
+        }
     }
 };
 
 export default [
+    "Ricky/Roshan",
+    "Pokemon UNITE",
     "King of the Hill - Cotton Hill",
     "Tokyo Revenger's Climax Card",
     "Derek Sleeping",

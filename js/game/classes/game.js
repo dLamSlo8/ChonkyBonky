@@ -32,6 +32,7 @@ export default class Game {
         this.fetchedRandomWord = null; // Game will async fetch random word for next minigame, so players don't have to wait on the random word API.
         this.randomWordErrorMessage = null;
         this.uiEngine = null;
+        this.tickBuffer = null;
     }
 
 
@@ -407,11 +408,9 @@ export default class Game {
             const player = this.players[playerName];
             const currTile = this.tiles[player.tileNum - 1];
 
-            if (!player.playerState[0]?.isJail) {
-                return ;
+            if (!currTile.playersOccupied.includes(playerName)) {
+                currTile.playersOccupied = [...currTile.playersOccupied, playerName];
             }
-
-            currTile.playersOccupied = [...currTile._playersOccupied, playerName];
 
             const prevPlayersOccupied = [...this.jail._playersOccupied];
             const playerIndex = prevPlayersOccupied.findIndex((name) => name === playerName);
@@ -603,9 +602,31 @@ export default class Game {
         })
         .catch((error) => console.error(error));
 
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter') return;
+
+            const enterTargetBtn = document.querySelector('[data-enter-target]');
+
+            if (enterTargetBtn) {
+                e.preventDefault();
+                enterTargetBtn.click();
+            }
+            
+        });
+
         window.addEventListener('resize', () => {
             game.handleResize();
         });
+
+        async function loadTick(url) {
+            const res = await fetch(url);
+            const data = await res.arrayBuffer();
+            game.tickBuffer = await Howler.ctx.decodeAudioData(data);
+            console.log(game.tickBuffer);
+        }
+
+        loadTick('/SFX/dice_roll/single-dice-roll-cut.mp3');
+
         return game;
     }
 

@@ -3,6 +3,7 @@ import { getRandomNumber, randomizeArr } from "./util.js";
 import Minigame from "./classes/minigame.js";
 import Wordle from "./classes/wordle.js";
 import NumberGuesser from "./classes/number-guesser.js";
+import { sounds } from "./audio.js";
 
 export default [
     {
@@ -161,7 +162,20 @@ export default [
                         if (!wordle.gameEnded) {
                             resolve(await wordle.endGame(false, false, true));
                         }
-                    }
+                    },
+                    countdownSongs: [
+                        {
+                            sound: sounds.jeopardy.volume(0.8),
+                        },
+                        {
+                            sound: sounds.thirtyS.volume(0.5),
+                            timeRemainingMS: 33000
+                        },
+                        {
+                            sound: sounds.tenS.volume(0.6),
+                            timeRemainingMS: 11000
+                        }
+                    ]
                 });
 
                 minigameResults.push(result);
@@ -220,7 +234,20 @@ export default [
                     if (!wordle.gameEnded) {
                         resolve(await wordle.endGame(false, false, true));
                     }
-                }
+                },
+                countdownSongs: [
+                    {
+                        sound: sounds.jeopardy.volume(0.8)
+                    },
+                    {
+                        sound: sounds.thirtyS.volume(0.5),
+                        timeRemainingMS: 33000
+                    },
+                    {
+                        sound: sounds.tenS.volume(0.6),
+                        timeRemainingMS: 11000
+                    }
+                ]
             });
 
             return {
@@ -281,7 +308,16 @@ export default [
                         if (!numberGuesser.gameEnded) {
                             resolve(await numberGuesser.endGame(false, false, true));
                         }
-                    }
+                    },
+                    countdownSongs: [
+                        {
+                            sound: sounds.thirty2S.volume(0.5)
+                        },
+                        {
+                            sound: sounds.ten2S.volume(0.5),
+                            timeRemainingMS: 11000
+                        }
+                    ]
                 });
 
                 minigameResults.push(result);
@@ -352,7 +388,16 @@ export default [
                     if (!numberGuesser.gameEnded) {
                         resolve(await numberGuesser.endGame(false, false, true));
                     }
-                }
+                },
+                countdownSongs: [
+                    {
+                        sound: sounds.thirty2S.volume(0.5)
+                    },
+                    {
+                        sound: sounds.ten2S.volume(0.5),
+                        timeRemainingMS: 11000
+                    }
+                ]
             });
 
             return {

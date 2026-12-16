@@ -93,3 +93,5 @@ export async function submitScore(score) {
     return null;
   }
 }
+
+export const ENTER_ATTRIBUTE = 'data-enter-target';

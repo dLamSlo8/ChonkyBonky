@@ -32,7 +32,14 @@ export default class Player {
     }
 
     set tileNum(newTileNum) {
-        if (newTileNum === 41) {
+        if (newTileNum >= 21 && newTileNum <= 24) {
+            this.htmlEle.setAttribute('data-hover-bridge', '');
+        }
+        else {
+            this.htmlEle.removeAttribute('data-hover-bridge');
+        }
+        
+        if (newTileNum === 40) {
             this.htmlEle.setAttribute('data-perma-stacked', '');
         }
 

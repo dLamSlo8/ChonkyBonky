@@ -91,7 +91,7 @@ export default class UIEngine {
                 });
 
                 rollButtonEle.addEventListener('click', async () => {
-                    await UIEngine.renderRollDie(rollButtonEle, rollResult);
+                    await this.renderRollDie(rollButtonEle, rollResult);
                     await sleep(1000);
                     // update player order, replace number animator with roll button again, show new player (by recursively calling the function)
                     playerOrderListEle.innerHTML = playerOrder.reduce((acc, val) => `
@@ -144,7 +144,6 @@ export default class UIEngine {
         const player = this.game.players[playerName];
         const playerState = player.playerState[0];
 
-        
         if (!isInitial && this.game.turnNum === 1) {
             this.game.roundNum++;
 
@@ -365,6 +364,7 @@ export default class UIEngine {
             }, { once: true });
 
             closeButton.addEventListener('click', async () => {
+                closeButton.removeAttribute('data-enter-target');
                 this.dialogAPI.hide('hide-manual');
                 tile.triggerSound?.once('fade', function() {
                     tile.triggerSound?.stop();
@@ -574,7 +574,33 @@ export default class UIEngine {
             rollTestButtonEle.removeAttribute('data-hidden');
             
             rollButtonEle.removeAttribute('data-hidden');
+            rollButtonEle.setAttribute('data-enter-target', '');
             numberAnimatorEle?.setAttribute('data-hidden', '');
+
+            // Hide button.
+            const hideButtonEle = this.gameRootEle.querySelector('.js-player-roll__minus');
+            const showButtonEle = this.gameRootEle.querySelector('.js-player-roll__plus');
+            const headerEle = this.gameRootEle.querySelector('.js-player-roll__header');
+            const contentEle = this.gameRootEle.querySelector('.js-player-roll__content');
+            const playerRollEle = this.gameRootEle.querySelector('[data-section="player-roll"]');
+
+            hideButtonEle.removeAttribute('data-hidden');
+
+            hideButtonEle.addEventListener('click', () => {
+                headerEle.setAttribute('data-minimized', '');
+                contentEle.setAttribute('data-hidden', '');
+                showButtonEle.removeAttribute('data-hidden');
+                hideButtonEle.setAttribute('data-hidden', '');
+                playerRollEle.setAttribute('data-minimized', '');
+            });
+
+            showButtonEle.addEventListener('click', () => {
+                headerEle.removeAttribute('data-minimized');
+                contentEle.removeAttribute('data-hidden');
+                showButtonEle.setAttribute('data-hidden', '');
+                hideButtonEle.removeAttribute('data-hidden');
+                playerRollEle.removeAttribute('data-minimized');
+            })
 
             // Render player roll card.
             this.gameRootEle.querySelector('[data-section="player-roll"]').removeAttribute('data-invisible');
@@ -594,8 +620,10 @@ export default class UIEngine {
             finalRollResult += (rollResultModifiers?.add ?? 0);
 
             rollButtonEle.addEventListener('click', async () => {
+                hideButtonEle.setAttribute('data-hidden', '');
+                rollButtonEle.removeAttribute('data-enter-target');
                 document.querySelector('.js-roll-TEST-wrapper').setAttribute('data-hidden', '');
-                await UIEngine.renderRollDie(rollButtonEle, rollResult, rollValues, rollResultModifiers);
+                await this.renderRollDie(rollButtonEle, rollResult, rollValues, rollResultModifiers);
                 await sleep(1000);
                 resolve(finalRollResult);
             }, { once: true });
@@ -650,6 +678,31 @@ export default class UIEngine {
 
             playerSelectorEle.innerHTML = htmlPlayerSelector(playerName);
             playerSelectorEle.removeAttribute('data-hidden');
+
+            // Hide button.
+            const hideButtonEle = this.gameRootEle.querySelector('.js-player-roll__minus');
+            const showButtonEle = this.gameRootEle.querySelector('.js-player-roll__plus');
+            const headerEle = this.gameRootEle.querySelector('.js-player-roll__header');
+            const contentEle = this.gameRootEle.querySelector('.js-player-roll__content');
+            const playerRollEle = this.gameRootEle.querySelector('[data-section="player-roll"]');
+
+            hideButtonEle.removeAttribute('data-hidden');
+
+            hideButtonEle.addEventListener('click', () => {
+                headerEle.setAttribute('data-minimized', '');
+                contentEle.setAttribute('data-hidden', '');
+                showButtonEle.removeAttribute('data-hidden');
+                hideButtonEle.setAttribute('data-hidden', '');
+                playerRollEle.setAttribute('data-minimized', '');
+            });
+
+            showButtonEle.addEventListener('click', () => {
+                headerEle.removeAttribute('data-minimized');
+                contentEle.removeAttribute('data-hidden');
+                showButtonEle.setAttribute('data-hidden', '');
+                hideButtonEle.removeAttribute('data-hidden');
+                playerRollEle.removeAttribute('data-minimized');
+            });
 
             // Render player roll card.
             this.gameRootEle.querySelector('[data-section="player-roll"]').removeAttribute('data-invisible');
@@ -861,7 +914,7 @@ export default class UIEngine {
      * @param {*} rollButtonEle
      * @param {*} rollResult 
      */
-    static async renderRollDie(rollButtonEle, rollResult, rollValues=[1,2,3,4,5,6,7,67], rollResultModifiers) {
+    async renderRollDie(rollButtonEle, rollResult, rollValues=[1,2,3,4,5,6,7,67], rollResultModifiers) {
         // Get number animator sibling.
         const numberAnimatorEle = Array.from(rollButtonEle.parentNode.children).find((sibling) => sibling !== rollButtonEle && sibling.classList.contains('js-number-animator'));
         const numberEle = numberAnimatorEle.querySelector('.js-number-animator__number');
@@ -869,36 +922,14 @@ export default class UIEngine {
         rollButtonEle.setAttribute('data-hidden', '');
         numberAnimatorEle?.removeAttribute('data-hidden');
 
-        const nextFrame = () => new Promise(requestAnimationFrame);
-
-        function spin() {
-            return new Promise(async (resolve) => {
-                let i = 0;
-                let delay = 50;
-
-                async function tick() {
-                    await nextFrame();
-                    const value = rollValues[i];
-
-                    numberEle.textContent = value;
-
-                    if (delay > 300 && value === rollResult) {
-                        return resolve();
-                    }
-                    else {
-                        sounds.diceRoll.play();
-                    }
-
-                    i = (i + 1) % rollValues.length;
-                    delay *= 1.1; // each step is 10% slower
-                    setTimeout(tick, delay);
-                }
-
-                await tick();
-            });
-        }
-
-        await spin();
+        await UIEngine.spin({
+            values: rollValues,
+            value: rollResult,
+            tickFn(rollValue) {
+                numberEle.textContent = rollValue;
+            },
+            game: this.game
+        });
 
         if (rollResultModifiers && Object.keys(rollResultModifiers).length) {
             let newRollResult = Math.floor(rollResult * (rollResultModifiers.multiplier ?? 1));
@@ -948,35 +979,77 @@ export default class UIEngine {
         roundsUntilMinigameEle.textContent = numRounds;
     }
 
+    static audioLatencyMs(ctx) {
+        return ((ctx.outputLatency || 0) + (ctx.baseLatency || 0)) * 1000;
+    }
+    static playTick(when = 0, tickBuffer) {
+        const ctx = Howler.ctx;
+        const src = ctx.createBufferSource();
+        src.buffer = tickBuffer;
+        // Route through Howler's master gain so Howler.volume() / Howler.mute() still apply
+        src.connect(Howler.masterGain || ctx.destination);
+        src.start(when); // 0 or a past time means "now"
+    }
+
+    static buildSchedule(options, target, comparatorFn) {
+        const steps = [];
+        let i = 0, delay = 40, t = 0;
+        while (true) {
+            const value = options[i];
+            steps.push({ value, idx: i, time: t }); // ms from start
+            if (delay > 300 && (comparatorFn ? comparatorFn(target, value) : value === target)) break;
+            i = (i + 1) % options.length;
+            delay *= 1.1;
+            t += delay;
+        }
+        return steps;
+    }
     static spin({
             values,
             value,
             tickFn,
-            comparatorFn
+            comparatorFn,
+            game
         }) {
-            const nextFrame = () => new Promise(requestAnimationFrame);
+            const VISUAL_OFFSET_MS = 250;
+            const ctx = Howler.ctx;
+            const steps = UIEngine.buildSchedule(values, value, comparatorFn);
+            console.log(ctx);
+            console.log(steps);
+            const start = ctx.currentTime + 0.1; // small lead time
+
+            steps.forEach((s) => UIEngine.playTick(start + s.time / 1000, game.tickBuffer));
 
             return new Promise(async (resolve) => {
-                let i = 0;
-                let delay = 50;
+                // let i = 0;
+                // let delay = 50;
+                let next = 0;
 
                 async function tick() {
-                    tickFn(values[i], i, values);
-                    await nextFrame();
+                    const elapsed = (ctx.currentTime - start) * 1000 - UIEngine.audioLatencyMs(ctx);
 
-                    if (delay > 300 && (comparatorFn ? comparatorFn(value, values[i]) : values[i] === value)) {
-                        return resolve();
-                    }
-                    else {
-                        sounds.diceRoll.play();
+                    while (next < steps.length && steps[next].time <= elapsed) {
+                        const { value, idx } = steps[next];
+
+                        tickFn(value, idx, values);
+                        next++;
                     }
 
-                    i = (i + 1) % values.length;
-                    delay *= 1.1; // each step is 10% slower
-                    setTimeout(tick, delay);
+                    if (next < steps.length) requestAnimationFrame(tick);
+                    else resolve();
+                    // if (delay > 300 && (comparatorFn ? comparatorFn(value, values[i]) : values[i] === value)) {
+                    //     return resolve();
+                    // }
+                    // else {
+                    //     sounds.diceRoll.play();
+                    // }
+
+                    // i = (i + 1) % values.length;
+                    // delay *= 1.1; // each step is 10% slower
+                    // setTimeout(tick, delay);
                 }
-
-                await tick();
+                requestAnimationFrame(tick);
+                // await tick();
             });
         }
 }

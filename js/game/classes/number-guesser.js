@@ -1,5 +1,5 @@
 import { htmlMinigameResultContent, htmlModal, htmlModalContent, htmlNumberGuesser, htmlNumberGuesserCorrect, htmlNumberGuesserHigher, htmlNumberGuesserLower } from "../html-blocks.js";
-import { getRandomArrValues, waitForDOMUpdate, sleep, getRandomNumber } from "../util.js";
+import { getRandomArrValues, waitForDOMUpdate, sleep, getRandomNumber, ENTER_ATTRIBUTE } from "../util.js";
 import Stopwatch from "./stopwatch.js";
 
 export default class NumberGuesser {
@@ -125,8 +125,10 @@ export default class NumberGuesser {
 
             const continueBtnEle = this.uiEngine.dialogSlotEle.querySelector('.js-game-continue');
 
+            continueBtnEle.setAttribute(ENTER_ATTRIBUTE, '');
             continueBtnEle.addEventListener('click', async () => {
                 // End game, apply effects.
+                continueBtnEle.removeAttribute(ENTER_ATTRIBUTE);
                 this.uiEngine.dialogAPI.hide('hide-manual');
                 modalContentWrapperEle.classList.add('select-none');
 

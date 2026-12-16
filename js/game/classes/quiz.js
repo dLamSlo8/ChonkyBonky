@@ -1,6 +1,6 @@
 import { htmlMinigameResultContent, htmlModalQuiz, htmlModalQuizBaseContent, htmlModalQuizBaseHeader, htmlModalQuizQuestion } from '../html-blocks.js';
 import allQuizData from '../quiz-data/index.js';
-import { waitForDOMUpdate, sleep, getRandomNumber } from '../util.js';
+import { waitForDOMUpdate, sleep, getRandomNumber, ENTER_ATTRIBUTE } from '../util.js';
 import Stopwatch from './stopwatch.js';
 
 export default class Quiz {
@@ -94,7 +94,9 @@ export default class Quiz {
             const quizResultContinueEle = this.uiEngine.dialogSlotEle.querySelector('.js-game-continue');
             const thisQuiz = this;
 
+            quizResultContinueEle.setAttribute(ENTER_ATTRIBUTE, '');
             quizResultContinueEle.addEventListener('click', async (e) => {
+                quizResultContinueEle.removeAttribute(ENTER_ATTRIBUTE);
                 thisQuiz.uiEngine.dialogAPI.hide('hide-manual');
                 quizContentContainerEle.classList.add('select-none');
                 

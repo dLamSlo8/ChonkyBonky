@@ -90,7 +90,7 @@ export const htmlModalCardDiscovered = (tile) => `
         <span class="c-card-discovered__tag">Card Discovered!</span>
         ${htmlCard(tile)}
         <div class="flex items-center gap-3">
-            <button class="c-btn js-card-discovered__close" data-variant="active">Continue</button>
+            <button class="c-btn js-card-discovered__close" data-variant="active" data-enter-target>Continue</button>
             <button class="c-btn js-card-discovered__show-small" data-variant="active">Show Small</button>
         </div>
     </div>
@@ -302,6 +302,13 @@ export const htmlModalQuiz = (htmlTitleContainer, htmlContent) => `
     </div>
 `;
 
+export const htmlErrorWithHeader = (headerText, errorText) => `
+    <div class="c-error-block">
+        <p class="text-black font-bold">${headerText}</p>
+        <p class="text-black text-sm">${errorText}</p>
+    </div>
+`;
+
 export const htmlWordError = (error) => `
     <div class="c-error-block">
         <p class="text-black font-bold">Wordle Temporarily Unavailable</p>
@@ -347,11 +354,17 @@ export const htmlModalQuizQuestion = (quizQuestion) => `
 `;
 
 export const htmlBasePlayerRoll = `
-    <header class="c-player-roll__header">
+    <header class="c-player-roll__header js-player-roll__header">
         <h2 class="js-player-roll-slot text-xl"></h2>
         <span class="js-player-roll-header-subtitle-slot text-sm"></span>
+        <button class="c-player-roll__minus js-player-roll__minus">
+            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class=""><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        </button>
+        <button class="c-player-roll__plus js-player-roll__plus" data-hidden>
+            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-plus"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        </button>
     </header>
-    <div class="flex flex-col justify-center items-center p-2 flex-1">
+    <div class="c-player-roll__content js-player-roll__content flex flex-col justify-center items-center p-2 flex-1">
         <div class="c-player-roll__description text-black mb-3 js-player-roll__trigger-effect"></div>
         <button class="c-btn c-roll-button js-roll-button" data-variant="active">Roll</button>
         <div class="js-roll-TEST-wrapper flex items-center space-x-3 p-3">
