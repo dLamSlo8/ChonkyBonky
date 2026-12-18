@@ -3,37 +3,31 @@ export default [
         question: "Who is this horse?",
         answer: "Gold Ship",
         choices: ['Silver Ship', 'Gold Ship', 'Special Week', 'Special Month'],
-        imageURL: "/img/game/quizzes/umamusume/1.png"
     },
     {
         question: "Who is this horse?",
         answer: "Tokai Teio",
         choices: ['Triple Week', 'Triple Fracture', 'Tokai Teio', 'Ten Tokai'],
-        imageURL: "/img/game/quizzes/umamusume/2.png"
     },
     {
         question: "Who is this horse?",
         answer: "Silence Suzuka",
         choices: ['Silent Susuka', 'Silence Suzuka', 'Carrot', 'Quiet Suzuka'],
-        imageURL: "/img/game/quizzes/umamusume/3.png"
     },
     {
         question: "Who is this horse?",
         answer: "Kitasan Black",
         choices: ['Kitasan Black', 'Festival Horse', 'Satano Diamond', 'Andy if you don’t get this right….'],
-        imageURL: "/img/game/quizzes/umamusume/4.png"
     },
     {
         question: "Who is this horse?",
         answer: "Trainer San",
         choices: ['Andy', 'Trainer San', 'David', 'Pervy Man'],
-        imageURL: "/img/game/quizzes/umamusume/5.png"
     },
     {
         question: "Who is this horse?",
         answer: "Special Week",
         choices: ['Ed', 'Special Day', 'Special Week', 'Special Month'],
-        imageURL: "/img/game/quizzes/umamusume/6.png"
     },
     {
         question: "Who is the Number 1 in Japan?",
@@ -45,7 +39,6 @@ export default [
         question: "What prominent color is this horse?",
         answer: "Black",
         choices: ['Black', 'Blue', 'Brown', 'Gold'],
-        imageURL: "/img/game/quizzes/umamusume/8.png"
     },
     {
         question: "What is the primary goal of the Umamusume?",

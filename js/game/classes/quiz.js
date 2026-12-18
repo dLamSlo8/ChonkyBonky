@@ -1,6 +1,6 @@
 import { htmlMinigameResultContent, htmlModalQuiz, htmlModalQuizBaseContent, htmlModalQuizBaseHeader, htmlModalQuizQuestion } from '../html-blocks.js';
 import allQuizData from '../quiz-data/index.js';
-import { waitForDOMUpdate, sleep, getRandomNumber } from '../util.js';
+import { waitForDOMUpdate, sleep, getRandomNumber, ENTER_ATTRIBUTE } from '../util.js';
 import Stopwatch from './stopwatch.js';
 
 export default class Quiz {
@@ -35,7 +35,8 @@ export default class Quiz {
         uiEngine,
         scoreTriggers,
         spoilMoney,
-        withMoney
+        withMoney,
+        bgSong
     }) {
         this.topic = topic;
         this.topicSlug = topicSlug;
@@ -51,6 +52,7 @@ export default class Quiz {
         this.gameEnded = false;
         this.spoilMoney = spoilMoney ?? false;
         this.withMoney = withMoney ?? false;
+        this.bgSong = bgSong;
     }
 
     static MONEY_MULTIPLIER = 5;
@@ -59,6 +61,8 @@ export default class Quiz {
         this.gameEnded = true;
 
         return new Promise(async (resolve) => {
+            console.log('ending game');
+            this.quizStopwatch?.stop();
             const quizContentContainerEle = this.uiEngine.dialogSlotEle.querySelector('.js-quiz__content');
 
             quizContentContainerEle.setAttribute('data-invisible', '');
@@ -94,7 +98,9 @@ export default class Quiz {
             const quizResultContinueEle = this.uiEngine.dialogSlotEle.querySelector('.js-game-continue');
             const thisQuiz = this;
 
+            quizResultContinueEle.setAttribute(ENTER_ATTRIBUTE, '');
             quizResultContinueEle.addEventListener('click', async (e) => {
+                quizResultContinueEle.removeAttribute(ENTER_ATTRIBUTE);
                 thisQuiz.uiEngine.dialogAPI.hide('hide-manual');
                 quizContentContainerEle.classList.add('select-none');
                 
@@ -135,7 +141,12 @@ export default class Quiz {
                     ...stopwatchCountdownParams,
                     ...(stopwatchCountdownParams?.onComplete && {
                         onCompletePromiseToResolve: resolve
-                    })
+                    }),
+                    countdownSongs: [
+                        {
+                            sound: this.bgSong.sound.volume(this.bgSong.volume)
+                        },
+                    ]
                 });
                 quizStopwatchEle.removeAttribute('data-invisible');
                 this.quizStopwatch.start();
@@ -223,7 +234,7 @@ export default class Quiz {
         uiEngine,
         scoreTriggers,
         withMoney,
-        spoilMoney
+        spoilMoney,
     }) {
         let slug = topicSlug ?? slugify(topic, { lower: true, strict: true });
         let quizData = allQuizData[slug];
@@ -260,7 +271,13 @@ export default class Quiz {
             resultText: quizData.resultText,
             scoreTriggers,
             withMoney,
-            spoilMoney
+            spoilMoney,
+            bgSong: {
+                sound: new Howl({
+                    src: [`SFX/trivia_bg/${slug}-trivia-bg.mp3`]
+                }),
+                volume: quizData.songVolume ?? 1
+            }
         });
     }
 

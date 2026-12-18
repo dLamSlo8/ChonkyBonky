@@ -2,6 +2,7 @@
 @import "vars.css";
 @import "utilities.css";
 @import "game/index.css";
+@import "help-wanted.css";
 
 @font-face {
     font-family: 'Comic Sans MS';
@@ -86,6 +87,13 @@ img {
     background-color: var(--btn-bg-default);
     transition: color 100ms ease-in-out,
                 background-color 100ms ease-in-out;
+}
+
+[data-page="andyland"] {
+    .c-btn span {
+        color: var(--btn-text-active);
+        background-color: var(--btn-bg-active);
+    }
 }
 
 .c-btn:hover,
@@ -939,7 +947,8 @@ input {
 .page-scam-2 .c-picture {
     grid-column: span 12 / span 12;
 }
-.page-scam-2 .c-picture h3 {
+.page-scam-2 .c-picture h3,
+.page-help-wanted .c-picture h3 {
     font-size: 1.5rem;
     margin-top: 1rem;
 }
@@ -1062,6 +1071,12 @@ input {
     &[data-perma-stacked] {
         z-index: 4 !important;
     }
+
+    &[data-hover-bridge]:hover {
+        & ~ .c-board-bridge-area {
+            opacity: 0.4;
+        }
+    }
 }
 
 .c-player[data-name="andy"] {
@@ -1174,6 +1189,10 @@ input {
     opacity: 1;
     transition: opacity 200ms ease-in-out,
                 visibility 0ms;
+
+    &[data-minimized] {
+        min-height: 0;
+    }
 }
 
 [data-invisible] {
@@ -1184,6 +1203,7 @@ input {
 }
 
 .c-player-roll__header {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1192,6 +1212,11 @@ input {
     background: var(--accent);
     text-align: center;
     border-radius: 0.5rem 0.5rem 0 0;
+
+    &[data-minimized] {
+        padding: 1rem 1.5rem;
+        gap: 0rem;
+    }
 }
 
 .c-player-order-item {
@@ -1263,7 +1288,7 @@ input {
     gap: 1rem;
     opacity: 0;
     visibility: hidden;
-    padding: 0.25rem;
+    padding: 0.25rem 0.5rem;
     border-radius: 0.25rem;
     width: max-content;
     background-color: var(--white);
@@ -1287,10 +1312,11 @@ input {
 }
 
 .c-player:has(.c-player-img:hover) {
-    z-index: 1;
+    z-index: 5;
 }
 
-.c-player-img:hover + .c-player__state-wrapper:has(.c-player-state) {
+.c-player-img:hover ~ .c-player__state-wrapper:has(.c-player-state),
+.c-player-decoration-wrapper:hover ~ .c-player__state-wrapper:has(.c-player-state) {
     opacity: 1;
     visibility: visible;
 }
@@ -1554,7 +1580,7 @@ input {
 
 .c-game-result-section__heading {
     color: var(--black);
-    font-size: 1.75rem;
+    font-size: 1.6rem;
     text-align: center;
 }
 
@@ -1583,12 +1609,20 @@ input {
     height: 100%;
     pointer-events: none;
     overflow: clip;
+
+    @media (width <= 1300px) {
+        position: fixed;
+    }
 }
 
 .c-game-details-container-inner {
     position: sticky;
     top: 1.5rem;
     right: 0;
+
+    @media (width <= 1300px) {
+        top: 0;
+    }
 }
 
 .c-game-details {
@@ -1640,12 +1674,138 @@ input {
     width: 14%;
 }
 
-.c-bridge {
+.c-bridge-top {
     position: absolute;
-    top: 65.1%;
-    left: 48.6%;
+    top: 64.8%;
+    left: 49%;
     transform-origin: center;
-    transform: rotate(2deg);
-    width: 24%;
+    transform: rotate(0.7deg);
+    width: 23.6%;
     z-index: 3;
+}
+
+.c-bridge-bottom {
+    position: absolute;
+    top: 74.27%;
+    left: 49.3%;
+    transform-origin: center;
+    transform: rotate(1.6deg);
+    width: 18.2%;
+    z-index: 5;
+}
+
+.c-hide-bridge-mobile {
+    position: absolute;
+    top: 74.1%;
+    left: 71%;
+    transform: rotate(-16deg);
+    width: 80px;
+    z-index: 3;
+
+    @media (width > 768px) {
+        display: none;
+    }
+
+    @media (orientation: landscape) and (height >= 450px) {
+        display: none;
+    }
+}
+
+.c-player__protection {
+    position: absolute;
+    bottom: calc(100% + 1rem);
+    left: 50%;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-evenly;
+    gap: 1rem;
+    padding: 0.25rem;
+    border-radius: 0.25rem;
+    width: max-content;
+    background-color: var(--white);
+    box-shadow: var(--shadow-elevation-low);
+}
+
+.c-player__protection img {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+}
+
+.c-top-level-error {
+    & .c-error-block {
+        position: fixed;
+        top: 3rem;
+        left: 50%;
+        transform: translateX(-50%);
+        max-width: 400px;
+        opacity: 1;
+    }
+}
+
+.c-board-bridge-area {
+    &:hover {
+        opacity: 0.4;
+    }
+}
+
+.c-player-roll__minus,
+.c-player-roll__plus {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 60px;
+    height: 60px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 0.25rem;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+
+.c-number-selector {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.c-number-selector__number {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    /* flex: 1; */
+    font-size: 1.5rem;
+    text-transform: uppercase;
+    background-color: var(--bg-color);
+    border: none;
+    box-shadow: var(--shadow-elevation-low);
+    border-radius: 0.2rem;
+    width: 50px;
+    height: 50px;
+    padding: 0.5rem 1rem;
+    user-select: none;
+    cursor: pointer;
+
+    &[data-selected] {
+        background-color: var(--accent);
+        cursor: auto;
+    }
+}
+
+.c-player-decoration {
+    position: absolute;
+    top: var(--top, 50%);
+    left: var(--left, 50%);
+    transform: translate(-50%, -50%);
+    width: var(--size, 50px);
+    min-width: var(--size, 50px);
+    height: var(--size, 50px);
+    object-fit: contain;
 }

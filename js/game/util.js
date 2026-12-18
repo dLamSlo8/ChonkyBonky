@@ -10,7 +10,7 @@ export const getRandomNumber = (minValue, numValues, onlyRandomValue) => { // on
   
   window.crypto.getRandomValues(array);
 
-  const randomFloat = array[0] / (0xFFFFFFFF + 1);
+  const randomFloat = array[0] / 0x100000000;
   return onlyRandomValue ? randomFloat : Math.floor(randomFloat * numValues) + minValue;
 }
 
@@ -74,6 +74,8 @@ export const DEFAULT_CARD_ALREADY_DISCOVERED_DISAPPEAR_MS = 8000;
 
 export const TILE_IMG_PATH = '/img/game/tiles/';
 
+export const TILE_IMG_WHITE_BG_PATH = '/img/game/tiles/white_bg/';
+
 export const TILE_FULL_IMG_PATH = '/img/game/tiles/full/';
 
 export const ROLL_RESULT_CALC_TRANSITION_MS = 750;
@@ -93,3 +95,9 @@ export async function submitScore(score) {
     return null;
   }
 }
+
+export const ENTER_ATTRIBUTE = 'data-enter-target';
+
+export const SOUND_CONSTANTS = {
+  walk: 0.35
+};

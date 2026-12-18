@@ -22,7 +22,8 @@ export default {
                 "We told you to use a plastic bucket. Now you've made a mess..."
             ]
         },
-        questions: breakingBadQuizQuestions
+        questions: breakingBadQuizQuestions,
+        songVolume: 0.22
     },
     invincible: {
         resultText: {
@@ -38,7 +39,8 @@ export default {
                 "Do you have Eve's parents or something? You might want to study up a bit more in a better place"
             ]
         },
-        questions: invincibleQuizQuestions
+        questions: invincibleQuizQuestions,
+        songVolume: 0.25
     },
     "king-of-the-hill": {
         resultText: {
@@ -52,7 +54,8 @@ export default {
                 "Bobby. That there's charcoal, you're being a disgrace to the family."
             ]
         },
-        questions: kingOfTheHillQuizQuestions
+        questions: kingOfTheHillQuizQuestions,
+        songVolume: 0.45
     },
     umamusume: {
         resultText: {
@@ -71,6 +74,7 @@ export default {
                 "Special Week? I don't think you're even having a special day. Might want to get some luck on your side."
             ]
         },
-        questions: umamusumeQuizQuestions
+        questions: umamusumeQuizQuestions,
+        songVolume: 0.24
     }
 }

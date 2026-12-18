@@ -1,6 +1,7 @@
-import { getRandomArrValues, waitForDOMUpdate, sleep, getRandomNumber } from "../util.js";
+import { getRandomArrValues, waitForDOMUpdate, sleep, getRandomNumber, ENTER_ATTRIBUTE } from "../util.js";
 import { htmlMinigameResultContent, htmlModal, htmlModalContent, htmlWordle } from '../html-blocks.js';
 import Stopwatch from "./stopwatch.js";
+import { sounds } from "../audio.js";
 
 export default class Wordle {
     constructor({
@@ -392,8 +393,10 @@ export default class Wordle {
 
             const continueBtnEle = this.uiEngine.dialogSlotEle.querySelector('.js-game-continue');
 
+            continueBtnEle.setAttribute(ENTER_ATTRIBUTE, '');
             continueBtnEle.addEventListener('click', async () => {
                 // End game, apply effects.
+                continueBtnEle.removeAttribute(ENTER_ATTRIBUTE);
                 this.uiEngine.dialogAPI.hide('hide-manual');
                 modalContentWrapperEle.classList.add('select-none');
 
@@ -435,6 +438,8 @@ export default class Wordle {
         }
 
         if (/^[a-z]$/.test(key) && this.currentWord.length !== Wordle.WORD_LENGTH) {
+            sounds.keypress.volume(0.8).play();
+
             const tileEle = this.rowEle.querySelector(`.js-wordle-game-board__tile[data-idx="${this.currentWord.length}"]`);
 
             tileEle.textContent = key;
@@ -452,6 +457,8 @@ export default class Wordle {
 
 
         if (key === 'Backspace' && this.currentWord.length > 0) {
+            sounds.keypress.volume(0.8).play();
+
             const tileEleToRemove = this.rowEle.querySelector(`.js-wordle-game-board__tile[data-idx="${this.currentWord.length - 1}"]`);
 
             tileEleToRemove.textContent = '';
@@ -460,6 +467,8 @@ export default class Wordle {
     }
 
     handleEnter() {
+        sounds.keypress.volume(0.8).play();
+
         return new Promise(async (resolve) => {
             if (this.currentWord.length === Wordle.WORD_LENGTH) {
                 if (!this.gameEnded) {
@@ -560,7 +569,6 @@ export default class Wordle {
 
             // --- Start - Setup keydown handlers ---
             document.addEventListener('keydown', async (e) => {
-                console.log('keydown');
                 if (e.repeat) return;
 
                 const { key } = e;

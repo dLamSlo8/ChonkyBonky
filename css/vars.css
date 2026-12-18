@@ -24,5 +24,7 @@
 }
 
 * {
-    touch-action: manipulation;
+    touch-action: pan-x pan-y;
+    /* touch-action: manipulation;
+    -ms-touch-action: manipulation; */
 }

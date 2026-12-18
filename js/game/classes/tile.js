@@ -24,6 +24,7 @@ export default class Tile {
         triggeredRollEffectText,
         imageURL,
         fullImageURL,
+        whiteBGImageURL,
         game,
         triggerCallback,
         coords,
@@ -33,7 +34,8 @@ export default class Tile {
         fullImageData, // { aspectRatio: string, padding: CSS string }
         _playersOccupied,
         _status,
-        triggerSound
+        triggerSound,
+        isRendered
     }) {
         this.name = name;
         this.num = num;
@@ -41,6 +43,7 @@ export default class Tile {
         this.effectText = effectText;
         this.triggeredRollEffectText = triggeredRollEffectText ?? effectText;
         this.imageURL = imageURL;
+        this.whiteBGImageURL = whiteBGImageURL;
         this.fullImageURL = fullImageURL;
         this.effectImageURL = effectImageURL;
         this.game = game;
@@ -52,12 +55,14 @@ export default class Tile {
         this._playersOccupied = _playersOccupied ?? [];
         this.fullImageData = fullImageData;
         this.triggerSound = triggerSound;
+        this.isRendered = isRendered ?? false;
     }
 
     static #STATUS_IMG_MAP = {
-        vomit: '/img/game/status-effects/Vomit.png'
+        vomit: '/img/game/status-effects/Vomit.png',
+        money: '/img/game/status-effects/Dollars.png',
+        bomb: '/img/game/status-effects/Bomb.png'
     };
-
 
     async trigger(playerName, uiEngine, game) {
         return await this.triggerCallback(playerName, uiEngine, game);
@@ -130,8 +135,12 @@ export default class Tile {
     }
 
 
-    static TILE_TRIGGER_MAP = { // All triggers should either return an object with block and updatedPlayerState, or just null.
-        bomb: async function(playerArr, uiEngine, game) {
+    static TILE_TRIGGER_MAP = { // All triggers should either return an object with block and updatedPlayerState.
+        bomb: async function(playerArr, uiEngine, game, isFromPlayerRoll) {
+            if (isFromPlayerRoll && playerArr.length === 1) { // splice playerstate
+                playerArr[0].playerState = playerArr[0].playerState.slice(1);
+            }
+            
             return {
                 block: true,
                 updatedPlayerState: true
@@ -140,6 +149,14 @@ export default class Tile {
         vomit: async function() {
             return {
                 block: true
+            }
+        },
+        money: async function(playerArr, uiEngine, game) {
+            game.moneyRaised += 10;
+
+            return {
+                block: false,
+                updatedPlayerState: false
             }
         }
     }

@@ -1,7 +1,9 @@
 import Quiz from "./classes/quiz.js";
-import { randomizeArr } from "./util.js";
+import { getRandomNumber, randomizeArr } from "./util.js";
 import Minigame from "./classes/minigame.js";
 import Wordle from "./classes/wordle.js";
+import NumberGuesser from "./classes/number-guesser.js";
+import { sounds } from "./audio.js";
 
 export default [
     {
@@ -83,10 +85,10 @@ export default [
                 <li>
                     <span>The effects of the quiz-taker's score are as follows:</span>
                     <ul>
-                        <li>0/3 - Quiz-taker moves back 2 tiles and immediately goes to jail. Other players move forwards 3 tiles, and one of them will get a random reward and remove all skips and jails.</li>
-                        <li>1/3 - Quiz-taker moves back 2 tiles. Other players move forward 2 tiles.</li>
+                        <li>0/3 - Quiz-taker moves backward 2 tiles and immediately goes to jail. Other players move forwards 3 tiles, and one of them will get a random reward and remove all skips and jails.</li>
+                        <li>1/3 - Quiz-taker moves backward 2 tiles. Other players move forwards 2 tiles.</li>
                         <li>2/3 - Quiz-taker moves forward 2 tiles. Other players move backwards 2 tiles.</li>
-                        <li>3/3 - Quiz-taker moves forwards 3 tiles + remove all skips and jails + random reward. Other players move backwards 3 tiles.</li>
+                        <li>3/3 - Quiz-taker moves forward 3 tiles + remove all skips and jails + random reward. Other players move backwards 3 tiles.</li>
                     </ul>
                 </li>
             </ul>
@@ -137,9 +139,9 @@ export default [
                 <li>
                     <span>Ranking effects are as follows:</span>
                     <ul>
-                        <li>1st place: Move forward 3 tiles + remove all skips and jails + random reward.</li>
-                        <li>2nd place: Move forwards 2 tiles.</li>
-                        <li>3rd place: Move backwards 2 tiles.</li>
+                        <li>1st place: Moves forward 3 tiles + remove all skips and jails + random reward.</li>
+                        <li>2nd place: Moves forward 2 tiles.</li>
+                        <li>3rd place: Moves backward 2 tiles.</li>
                     </ul>
                 </li>
             </ul>
@@ -160,7 +162,20 @@ export default [
                         if (!wordle.gameEnded) {
                             resolve(await wordle.endGame(false, false, true));
                         }
-                    }
+                    },
+                    countdownSongs: [
+                        {
+                            sound: sounds.jeopardy.volume(0.8),
+                        },
+                        {
+                            sound: sounds.thirtyS.volume(0.5),
+                            timeRemainingMS: 33000
+                        },
+                        {
+                            sound: sounds.tenS.volume(0.6),
+                            timeRemainingMS: 11000
+                        }
+                    ]
                 });
 
                 minigameResults.push(result);
@@ -198,9 +213,9 @@ export default [
                 <li>
                     <span>The effects of the Wordle player's score are as follows:</span>
                     <ul>
-                        <li>0-4 - Wordle player moves back 2 tiles and immediately goes to jail. Other players move forwards 3 tiles, and one of them will get a random reward and remove all skips and jails.</li>
+                        <li>0-4 - Wordle player moves backward 2 tiles and immediately goes to jail. Other players move forwards 3 tiles, and one of them will get a random reward and remove all skips and jails.</li>
                         <li>5-9 - Wordle player moves forward 2 tiles. Other players move backwards 2 tiles.</li>
-                        <li>10  - Wordle player moves forwards 3 tiles + remove all skips and jails + random reward. Other players move backwards 3 tiles.</li>
+                        <li>10  - Wordle player moves forward 3 tiles + remove all skips and jails + random reward. Other players move backwards 3 tiles.</li>
                     </ul>
                 </li>
             </ul>
@@ -219,7 +234,20 @@ export default [
                     if (!wordle.gameEnded) {
                         resolve(await wordle.endGame(false, false, true));
                     }
-                }
+                },
+                countdownSongs: [
+                    {
+                        sound: sounds.jeopardy.volume(0.8)
+                    },
+                    {
+                        sound: sounds.thirtyS.volume(0.5),
+                        timeRemainingMS: 33000
+                    },
+                    {
+                        sound: sounds.tenS.volume(0.6),
+                        timeRemainingMS: 11000
+                    }
+                ]
             });
 
             return {
@@ -233,26 +261,155 @@ export default [
                 })
             };
         },
-        getScoreMove(score) {
-            if (score >= 0 && score <= 4) {
-                return {
-                    oneP: -2,
-                    twoP: 3
-                }
-            }
-            else if (score >= 5 && score <= 9) {
-                return {
-                    oneP: 2,
-                    twoP: -2
-                }
-            }
-            else {
-                return {
-                    oneP: 3,
-                    twoP: -3
-                }
+    },
+    {
+        visualType: 'Number Guesser',
+        type: 'number-guesser',
+        versusType: 1, // 1v2 - 1 = 1v1v1
+        description: `
+            <ul class="c-minigame__description">
+                <li>All players will try to guess a number between 1 and 99 in 5 tries, each with 30-second time limit.</li>
+                <li>Your ranking is determined by how close you are to the number in your best guess, and then the amount of turns used to get there, and finally, the remaining time on the clock.</li>
+                <li>You may click the "Forfeit" button to leave the game early, and your score will be determined by your best guess up until that point.</li>
+                <li>In the case of a tie, the rankings will be decided by random roll.</li>
+                <li>
+                    <span>Ranking effects are as follows:</span>
+                    <ul>
+                        <li>1st place: Moves forward 3 tiles + remove all skips and jails + random reward.</li>
+                        <li>2nd place: Moves forward 2 tiles.</li>
+                        <li>3rd place: Moves backward 2 tiles.</li>
+                    </ul>
+                </li>
+                <li>
+                    <span>The payout of this minigame, relative to how close the rank 1 player's best guess is to the number, is as follows:</span>
+                    <ul>
+                        <li>0 (found number) - $20</li>
+                        <li>1-5 - $15</li>
+                        <li>6-10 - $10</li>
+                        <li>11-20 - $5</li>
+                    </ul>
+                </li>
+            </ul>
+        `,
+        async run({ playerOrder, uiEngine }) {
+            const targetNumber = getRandomNumber(1, 99);
+            const playerGames = playerOrder.map((player) => new NumberGuesser({
+                player,
+                uiEngine,
+                targetNumber
+            }));
+
+            let minigameResults = [];
+
+            for (const numberGuesser of playerGames) {
+                const result = await numberGuesser.run(true, true, {
+                    durationMS: 30000,
+                    onComplete: async (resolve) => {
+                        if (!numberGuesser.gameEnded) {
+                            resolve(await numberGuesser.endGame(false, false, true));
+                        }
+                    },
+                    countdownSongs: [
+                        {
+                            sound: sounds.thirty2S.volume(0.5)
+                        },
+                        {
+                            sound: sounds.ten2S.volume(0.5),
+                            timeRemainingMS: 11000
+                        }
+                    ]
+                });
+
+                minigameResults.push(result);
             }
 
+            return minigameResults;
+        },
+        sortFn(result1, result2) {
+            return result1.score - result2.score;
+
+            if (result1.score !== result2.score) {
+                return result1.score - result2.score;
+            }
+            else if (result1.turns !== result2.turns) {
+                return result1.turns - result2.turns;
+            }
+            else {
+                return result2.timeMS - result1.timeMS;
+            }
+        },
+        checkResultsEqual(result1, result2) {
+            return result1.score === result2.score;
+            return result1.score === result2.score && result1.turns === result2.turns && result1.timeMS === result2.timeMS;
+        },
+    },
+    {
+        visualType: 'Number Guesser',
+        type: 'number-guesser',
+        versusType: 0, // 1v2 - 1 = 1v1v1
+        versusLabels: ['Number Guesser', 'Number Choosers'],
+        description: `
+            <ul class="c-minigame__description">
+                <li>Two random players will choose a number between 1 and 99.</li>
+                <li>The remaining player will try to guess the number in 5 tries, with a 30-second time limit.</li>
+                <li>The number guesser's overall score for the game is determined by how close they are to the number in their best guess.</li>
+                <li>
+                    <span>The effects of how close the number guesser's best guess is to the number are as follows:</span>
+                    <ul>
+                        <li>0-5 - Number guesser moves forward 3 tiles + remove all skips and jails + random reward. Other players move backwards 3 tiles.</li>
+                        <li>6-10 - Number guesser moves forward 2 tiles. Other players move backwards 2 tiles.</li>
+                        <li>11-20  - Number guesser moves backward 2 tiles. Other players move forwards 2 tiles.</li>
+                        <li>21+ - Number guesser moves backward 2 tiles and immediately goes to jail. Other players move forwards 3 tiles, and one of them will get a random reward and remove all skips and jails.</li>
+                    </ul>
+                </li>
+                <li>
+                    <span>The payout of this minigame, relative to how close the rank 1 player's best guess is to the number, is as follows:</span>
+                    <ul>
+                        <li>0 (found number) - $20</li>
+                        <li>1-5 - $15</li>
+                        <li>6-10 - $10</li>
+                        <li>11-20 - $5</li>
+                    </ul>
+                </li>
+            </ul>
+        `,
+        async run({ player, uiEngine, minigameInput }) {
+            const numberGuesser = new NumberGuesser({
+                player,
+                uiEngine,
+                spoilNumber: true,
+                spoilBestGuess: true,
+                targetNumber: minigameInput
+            });
+
+            const minigameResults = await numberGuesser.run(true, false, {
+                durationMS: 30000,
+                onComplete: async (resolve) => {
+                    if (!numberGuesser.gameEnded) {
+                        resolve(await numberGuesser.endGame(false, false, true));
+                    }
+                },
+                countdownSongs: [
+                    {
+                        sound: sounds.thirty2S.volume(0.5)
+                    },
+                    {
+                        sound: sounds.ten2S.volume(0.5),
+                        timeRemainingMS: 11000
+                    }
+                ]
+            });
+
+            return {
+                ...minigameResults,
+                rewardWinner: null,
+                ...(minigameResults.score > 20 && {
+                    rewardWinner: 2
+                }),
+                ...(minigameResults.score >= 0 && minigameResults.score <= 5 && {
+                    rewardWinner: 1
+                })
+            };
         }
-    }
+    },
 ]
