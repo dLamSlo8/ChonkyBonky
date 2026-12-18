@@ -947,7 +947,8 @@ input {
 .page-scam-2 .c-picture {
     grid-column: span 12 / span 12;
 }
-.page-scam-2 .c-picture h3 {
+.page-scam-2 .c-picture h3,
+.page-help-wanted .c-picture h3 {
     font-size: 1.5rem;
     margin-top: 1rem;
 }

@@ -81,3 +81,15 @@
         font-size: 1.5rem;
     }
 }
+
+[data-section="legal-help-wanted"] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2rem;
+
+    & h2 {
+        margin-top: 5rem;
+        font-size: 2.5rem;
+    }
+}
