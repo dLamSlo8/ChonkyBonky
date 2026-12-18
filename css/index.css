@@ -2,6 +2,7 @@
 @import "vars.css";
 @import "utilities.css";
 @import "game/index.css";
+@import "help-wanted.css";
 
 @font-face {
     font-family: 'Comic Sans MS';
@@ -1213,6 +1214,7 @@ input {
 
     &[data-minimized] {
         padding: 1rem 1.5rem;
+        gap: 0rem;
     }
 }
 
@@ -1671,14 +1673,24 @@ input {
     width: 14%;
 }
 
-.c-bridge {
+.c-bridge-top {
     position: absolute;
-    top: 65.1%;
-    left: 48.6%;
+    top: 64.8%;
+    left: 49%;
     transform-origin: center;
-    transform: rotate(2deg);
-    width: 24%;
+    transform: rotate(0.7deg);
+    width: 23.6%;
     z-index: 3;
+}
+
+.c-bridge-bottom {
+    position: absolute;
+    top: 74.27%;
+    left: 49.3%;
+    transform-origin: center;
+    transform: rotate(1.6deg);
+    width: 18.2%;
+    z-index: 5;
 }
 
 .c-hide-bridge-mobile {

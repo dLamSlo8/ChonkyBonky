@@ -1,5 +1,5 @@
 import tileData, { tileEffectMap } from '../tile-data.js';
-import { sleep, tileLengthArr, PLAYER_NAMES, TURNS_IN_JAIL, PLAYER_MOVEMENT_TRANSITION_MS, NUM_TILES, TILE_IMG_PATH, TILE_FULL_IMG_PATH, ROLL_CHANCE_67, getRandomNumber, getResolveMS, TILE_IMG_WHITE_BG_PATH } from '../util.js';
+import { sleep, tileLengthArr, PLAYER_NAMES, TURNS_IN_JAIL, PLAYER_MOVEMENT_TRANSITION_MS, NUM_TILES, TILE_IMG_PATH, TILE_FULL_IMG_PATH, ROLL_CHANCE_67, getRandomNumber, getResolveMS, TILE_IMG_WHITE_BG_PATH, SOUND_CONSTANTS } from '../util.js';
 import Tile from './tile.js';
 import Player from './player.js';
 import UIEngine from './ui-engine.js';
@@ -146,13 +146,22 @@ export default class Game {
                 }
             }
 
+            if (this.players[playerName].specialTileEffects.obsessed) {
+                resObj[this.players[playerName].specialTileEffects.obsessed.name] = {
+                    tileNum: Math.min(Math.max(this.players[playerName].tileNum + playerNumTilesMap[playerName], 1), 67),
+                    direction: playerNumTilesMap[playerName] > 0 ? 1 : -1
+                };
+            }
+
+            if (this.players[playerName].specialTileEffects.obsessedWith) {
+                continue;
+            }
+
             resObj[playerName] = {
                 tileNum: Math.min(Math.max(this.players[playerName].tileNum + playerNumTilesMap[playerName], 1), 67),
                 direction: playerNumTilesMap[playerName] > 0 ? 1 : -1
             };
         }
-
-        console.log(resObj);
 
         return await this.movePlayersToTiles(resObj, speedMS);
     }
@@ -170,8 +179,6 @@ export default class Game {
                 playersToMove.push(consumablePlayers[idx]);
             }
         });
-
-        console.log(playersToMove);
 
         while (playersToMove.length) {
             if (!isInitialMove) {
@@ -216,7 +223,7 @@ export default class Game {
                 this.tiles[tileNum - 1].playersOccupied = tileNumToOccupiedMap[tileNum];
             }
 
-            sounds.walk.volume(0.25).play();
+            sounds.walk.volume(SOUND_CONSTANTS.walk).play();
 
             this.moneyRaised += totalMoneyChange;
 
@@ -275,11 +282,24 @@ export default class Game {
      * @param {number} numTiles 
      */
 
-    async movePlayerNumTiles(playerName, numTiles, isFromPlayerRoll, speedMS) { // If isFromPlayerRoll, and player state is updated, it should splice one before
+    async movePlayerNumTiles(playerName, numTiles, isFromPlayerRoll, speedMS, dontConsumeProtection, ignoreBlock) { // If isFromPlayerRoll, and player state is updated, it should splice one before
         const currentPlayerTile = this.players[playerName].tileNum;
         const newTileNum = currentPlayerTile + numTiles;
 
-        if (numTiles < 0) { // Consume protection
+        if (this.players[playerName].specialTileEffects.obsessed) {
+            const playerTileMap = {
+                [playerName]: numTiles,
+                [this.players[playerName].specialTileEffects.obsessed.name]: numTiles
+            };
+
+            return await this.movePlayersNumTiles(playerTileMap);
+        }
+
+        if (this.players[playerName].specialTileEffects.obsessedWith) { // If obsessed, cannot move on their own.
+            return ;
+        }
+
+        if (numTiles < 0 && !dontConsumeProtection) { // Consume protection
             const consumed = await this.players[playerName].consumeProtection('dice-down');
 
             if (consumed) {
@@ -287,7 +307,7 @@ export default class Game {
             }
         }
 
-        return await this.movePlayerToTile(playerName, Math.min(Math.max(newTileNum, 1), 67), isFromPlayerRoll, speedMS);
+        return await this.movePlayerToTile(playerName, Math.min(Math.max(newTileNum, 1), 67), isFromPlayerRoll, speedMS, dontConsumeProtection, ignoreBlock);
     }
 
     /**
@@ -297,10 +317,24 @@ export default class Game {
      * @param {number} tileNum 
      * @returns {boolean} Whether or not the player's state was updated during this move.
      */
-    async movePlayerToTile(playerName, tileNum, isFromPlayerRoll, speedMS) { // If isFromPlayerRoll, and player state is updated, it should splice one before updating.
+    async movePlayerToTile(playerName, tileNum, isFromPlayerRoll, speedMS, dontConsumeProtection, ignoreBlock) { // If isFromPlayerRoll, and player state is updated, it should splice one before updating.
         const playerData = this.players[playerName];
 
-        if (playerData.tileNum > tileNum) { // Consume protection
+        if (playerData.specialTileEffects.obsessed) {
+            const playerTileMap = {
+                [playerName]: tileNum - playerData.tileNum,
+                [playerData.specialTileEffects.obsessed.name]: tileNum - playerData.tileNum
+            };
+            
+            return await this.movePlayersNumTiles(playerTileMap);
+        }
+
+
+        if (playerData.specialTileEffects.obsessedWith) { // If obsessed, cannot move on their own.
+            return {};
+        }
+
+        if (playerData.tileNum > tileNum && !dontConsumeProtection) { // Consume protection
             const consumed = await playerData.consumeProtection('dice-down');
 
             if (consumed) {
@@ -318,7 +352,7 @@ export default class Game {
 
         while (playerData.tileNum !== tileNum) {
             if (!isInitialMove) {
-                await sleep(speedMS ?? 100);
+                await sleep(speedMS ?? 500);
             }
             else {
                 isInitialMove = false;
@@ -341,7 +375,7 @@ export default class Game {
             const newPlayersOccupied = [...tileData._playersOccupied, playerName];
             
             tileData.playersOccupied = newPlayersOccupied;
-            sounds.walk.volume(0.25).play();
+            sounds.walk.volume(SOUND_CONSTANTS.walk).play();
 
             // Check for tile statuses
             if (tileData.status.size) {
@@ -362,7 +396,7 @@ export default class Game {
 
                 tileData.status = new Set();
 
-                if (block) {
+                if (block && !ignoreBlock) {
                     return {
                         block,
                         updatedPlayerState,
@@ -417,6 +451,11 @@ export default class Game {
 
                 player.numProtection--;
                 return resolve();
+            }
+
+            if (player.specialTileEffects.obsessed) {
+                delete player.specialTileEffects.obsessed.specialTileEffects.obsessedWith;
+                delete player.specialTileEffects.obsessed;
             }
 
             if (!this.jail.playersOccupied.includes(playerName)) {
@@ -481,6 +520,12 @@ export default class Game {
     getOtherPlayers(playerName) {
         return PLAYER_NAMES.filter((name) => name !== playerName).map((name) => this.players[name]);
     }
+
+    handlePlayerSpecialTiles(player) {
+        if (player.specialTileEffects){
+
+        }
+    }
     
     handleResize() {
         const gameBoardEle = document.querySelector('.js-game-board');
@@ -507,7 +552,7 @@ export default class Game {
         const game = new this();
 
         // Initialize players
-        const players = PLAYER_NAMES.map((name) => new Player(name, `/img/game/${name.toLowerCase()}-piece.png`));
+        const players = PLAYER_NAMES.map((name) => new Player(name, `/img/game/${name.toLowerCase()}-piece.png`, game));
         const playersObj = {};
 
         players.forEach((player) => {

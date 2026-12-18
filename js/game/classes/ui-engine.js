@@ -171,6 +171,23 @@ export default class UIEngine {
             playerOrderActiveItem?.removeAttribute('data-active');
             playerOrderItem?.setAttribute('data-active', '');
 
+            // --- Start - Handle Special Tile Effects
+            if (player.specialTileEffects.obsessedWith) {
+                // Can't move.
+                player.playerState = player.playerState.slice(1);
+                await this.renderTextOnly({
+                    title: textPlayerRollHeader(playerName),
+                    description: 'Skip Turn',
+                    durationMS: 2750
+                });
+
+                player.updatePlayerStateTooltip();
+
+                await this.hidePlayerRoll();
+                await this.renderPlayerRoll();
+                return ;
+            }
+            // --- End - Handle Special Tile Effects
             if (playerState?.isJail) {
                 // Lookahead to see if more ifJailed, otherwise, player is out of jail.
                 if (!player.playerState[1]?.isJail) {
@@ -357,7 +374,7 @@ export default class UIEngine {
             }
             // --- End - postRoll, if any ---
 
-            const { block, updatedPlayerState, gameEnded } = await this.game.movePlayerNumTiles(playerName, rollResult);
+            const { block, updatedPlayerState, gameEnded } = await this.game.movePlayerNumTiles(playerName, rollResult, true, 100);
             await this.hidePlayerRoll();
 
             if (gameEnded) {
@@ -393,6 +410,15 @@ export default class UIEngine {
                 if (gameEnded) {
                     await this.renderGameEnded();
                     return ;
+                }
+            }
+            
+            if (player.specialTileEffects.obsessed) {
+                player.specialTileEffects.obsessed.specialTileEffects.obsessedWith.turns--;
+
+                if (!player.specialTileEffects.obsessed.specialTileEffects.obsessedWith.turns) {
+                    delete player.specialTileEffects.obsessed.specialTileEffects.obsessedWith;
+                    delete player.specialTileEffects.obsessed;
                 }
             }
 
@@ -839,10 +865,6 @@ export default class UIEngine {
         })
     }
 
-
-        /* 
-        Generic roll function. Returns roll result. Resolves after die finishes rolling.
-    */
     async renderPlayerSelect({
         playerName,
         title,

@@ -52,8 +52,8 @@ export default class Minigame {
     static #MAX_QUIZ_QUESTIONS = 3;
     
     static ROUND_NUM_PARAMS = {
-        start: 4,
-        interval: 3
+        start: 2,
+        interval: 2
     };
 
     static #get1v2NumberGuesserEffect(score) {

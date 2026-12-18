@@ -97,3 +97,7 @@ export async function submitScore(score) {
 }
 
 export const ENTER_ATTRIBUTE = 'data-enter-target';
+
+export const SOUND_CONSTANTS = {
+  walk: 0.35
+};

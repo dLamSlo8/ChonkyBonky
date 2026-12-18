@@ -1,9 +1,11 @@
-import { textPlayerNumberSelectHeader, textPlayerRollHeader, textPlayerTriggerRollHeader } from "./html-blocks.js";
+import { textPlayerNumberSelectHeader, textPlayerRollHeader, textPlayerSelectHeader, textPlayerTriggerRollHeader } from "./html-blocks.js";
 import Quiz from './classes/quiz.js';
-import { DEFAULT_MIN_ROLL, DEFAULT_MAX_ROLL, getRandomNumber, ROLL_CHANCE_67 } from "./util.js";
+import { DEFAULT_MIN_ROLL, DEFAULT_MAX_ROLL, getRandomNumber, ROLL_CHANCE_67, randomizeArr } from "./util.js";
 import Wordle from "./classes/wordle.js";
 import NumberGuesser from "./classes/number-guesser.js";
 import { sounds } from './audio.js';
+import Tile from "./classes/tile.js";
+import Game from "./classes/game.js";
 
 export const tileEffectMap = {
     "King of the Hill - Cotton Hill": {
@@ -57,7 +59,7 @@ export const tileEffectMap = {
                             await game.movePlayerNumTiles(player.name, 3);
                         }
                     }
-                }
+                },
             });
 
             await quiz.run(true, {
@@ -66,7 +68,7 @@ export const tileEffectMap = {
                     if (!quiz.gameEnded) {
                         resolve(await quiz.endGame(true));
                     }
-                }
+                },
             });
         }
     },
@@ -763,8 +765,7 @@ export const tileEffectMap = {
                 });
             }
 
-            await uiEngine.renderCards(controlledPlayer.tileNum - 3, 5, [controlledPlayer.tileNum]); // -3 b/c -2 tiles then -1 b/c need to start BEFORE the tile you want.
-
+            await uiEngine.renderCards(controlledPlayer.tileNum - 3, 5); // -3 b/c -2 tiles then -1 b/c need to start BEFORE the tile you want.
 
             const number = await uiEngine.renderNumberSelect({
                 title: "Andy's Selection",
@@ -773,7 +774,11 @@ export const tileEffectMap = {
                 numberArr: [-2,-1,0,1,2]
             });
 
-            const { gameEnded, block } = await game.movePlayerNumTiles(controlledPlayer.name, number);
+            if (!number) {
+                return ;
+            }
+
+            const { gameEnded, block } = await game.movePlayerNumTiles(controlledPlayer.name, number, false, null, true);
             
             if (gameEnded) {
                 return gameEnded;
@@ -1097,76 +1102,711 @@ export const tileEffectMap = {
                 numberArr: [1,2,3]
             });
 
-            const { gameEnded, block } = await game.movePlayerNumTiles(controlledPlayer.name, number);
+            const { gameEnded, block } = await game.movePlayerNumTiles(player.name, number);
             
             if (gameEnded) {
                 return gameEnded;
             }
 
-            const newTile = game.tiles[controlledPlayer.tileNum - 1];
+            const newTile = game.tiles[player.tileNum - 1];
 
-            if (number && controlledPlayer.tileNum !== 1 && controlledPlayer.tileNum !== 67 && !block) {
+            if (number && player.tileNum !== 1 && player.tileNum !== 67 && !block) {
                 await uiEngine.renderCardAlreadyDiscovered(newTile);
             }
 
             // Trigger tile.
-            if (number && controlledPlayer.tileNum !== 1 && controlledPlayer.tileNum !== 67 && !block) {
-                const triggerGameEnded = await newTile.trigger(controlledPlayer, uiEngine, game);
+            if (number && player.tileNum !== 1 && player.tileNum !== 67 && !block) {
+                const triggerGameEnded = await newTile.trigger(player, uiEngine, game);
 
                 return triggerGameEnded;
             }
         }
-    }
+    },
+    "Andy House Service": {
+        description: "These workers keep messing up our order.",
+        effectText: "Reduce winnings by $10. Skip your next turn.",
+        trigger: async function(player, uiEngine, game) {
+            game.moneyRaised -= 10;
 
-    
+            await player.addPlayerState([
+                {
+                    isSkip: true
+                }
+            ]);
+        }
+    },
+    "Big E's": {
+        description: "Eat a Big E’s burger and fries. Because it is vegan, you feel satisfied and invigorated.",
+        effectText: "Your next turn’s roll range increases by 3.",
+        trigger: async function(player, uiEngine, game) {
+            await player.addPlayerState([
+                {
+                    rollRange: {
+                        minValue: DEFAULT_MIN_ROLL + 3,
+                        numValues: DEFAULT_MAX_ROLL
+                    },
+                    tile: this
+                }
+            ])
+        }
+    },
+    "Better Call Saul - Lalo Salamanca": {
+        description: "Lalo shoots you in the head. You are stunned and confused, but live (unlike Howard lol rip bro.)",
+        effectText: "Skip your next turn. The following turn, your roll moves you backwards instead of forwards.",
+        trigger: async function(player, uiEngine, game) {
+            await player.addPlayerState([
+                {
+                    isSkip: true,
+                    tile: this
+                },
+                {
+                    rollMultiplier: -1,
+                    tile: this
+                }
+            ]);
+        }
+    },
+    "Waterman 2000": {
+        description: "The beeger, better Waterman. How are you carrying something that heavy?",
+        effectText: "You're weighed down by the weight and girth of the Waterman. For your next 2 turns, subtract 2 from your rolls.",
+        trigger: async function(player, uiEngine, game) {
+            await player.addPlayerState([
+                {
+                    rollAdd: -2,
+                    tile: this
+                },
+                {
+                    rollAdd: -2,
+                    tile: this
+                }
+            ])
+        }
+    },
+    "Camera": {
+        description: "Stand over there and let me take a picture real quick.",
+        effectText: "You're busy taking pictures. You and the closest player skip your next turn.",
+        trigger: async function(player, uiEngine, game) {
+            const closestPlayer = game.getClosestPlayer(player);
+
+            await Promise.all([
+                closestPlayer.addPlayerState([
+                    {
+                        isSkip: true
+                    }
+                ]),
+                player.addPlayerState([
+                    {
+                        isSkip: true
+                    }
+                ])
+            ]);
+        }
+    },
+    "UC Santa Barbara": {
+        description: "It’s your favorite school. Time to hit the waves, and the hay, and the people.",
+        effectText: "Your next roll is decreased by 2, and winnings are reduced by $10.",
+        trigger: async function(player, uiEngine, game) {
+            game.moneyRaised -= 10;
+            await player.addPlayerState([
+                {
+                    rollAdd: -2,
+                    tile: this
+                }
+            ]);
+        }
+    },
+    "Church": {
+        description: "It’s church time. Time to spend all our time and money there.",
+        effectText: "Skip your next turn, and winnings are reduced by $10.",
+        trigger: async function(player, uiEngine, game) {
+            game.moneyRaised -= 10;
+            await player.addPlayerState([
+                {
+                    isSkip: true
+                }
+            ]);
+        }
+    },
+    "Santa Anita Mall": {
+        description: "It’s church time. I mean mall time. Time to spend 100000 hours here.",
+        effectText: "Roll a die from 1-7. If even, skip your next turn. If odd, go back that many spaces.",
+        triggeredRollEffectText: "If even, skip your next turn. If odd, go backwards the amount of spaces you rolled.",
+        trigger: async function(player, uiEngine, game) {
+            const rollResult = await uiEngine.renderRoll({
+                title: textPlayerRollHeader(player.name),
+                subtitle: textPlayerTriggerRollHeader(this),
+                description: this.triggeredRollEffectText,
+                rollFn: () => {
+                    return getRandomNumber(1,7);
+                },
+                rollValues: [1,2,3,4,5,6,7]
+            });
+
+            if (rollResult % 2 === 0) {
+                await player.addPlayerState([
+                    {
+                        isSkip: true
+                    }
+                ]);
+            }
+            else {
+                await game.movePlayerNumTiles(player.name, -1 * rollResult);
+            }
+
+            await uiEngine.hidePlayerRoll();
+        }
+    },
+    "Minecraft": {
+        description: "Creeper? Awww mannn.",
+        effectText: "Roll a die from 1-7. If you roll a 1, go back 6 tiles. If you roll a 2, go back 4 tiles. If any other number, you are safe.",
+        triggeredRollEffectText: "If 1, go back 6 tiles.",
+        trigger: async function(player, uiEngine, game) {
+            const rollResult = await uiEngine.renderRoll({
+                title: textPlayerRollHeader(player.name),
+                subtitle: textPlayerTriggerRollHeader(this),
+                description: this.triggeredRollEffectText,
+                rollFn: () => {
+                    return getRandomNumber(1,7);
+                },
+                rollValues: [1,2,3,4,5,6,7]
+            });
+
+            if (rollResult === 1) {
+                await game.movePlayerNumTiles(player.name, -6);
+            }
+            else if (rollResult === 2) {
+                await game.movePlayerNumTiles(player.name, -4);
+            }
+            
+            await uiEngine.hidePlayerRoll();
+        }
+    },
+    "Overwatch": {
+        description: "I'm already Tracer.",
+        effectText: "Move forward 3 tiles.",
+        trigger: async function(player, uiEngine, game) {
+            const { gameEnded } = await game.movePlayerNumTiles(player.name, 3);
+
+            if (gameEnded) {
+                return gameEnded;
+            }
+        }
+    },
+    "Slap City": {
+        description: "I LOVE THIS GAMMEEEEE",
+        effectText: "Choose a player. You and that player skips their next turn.",
+        trigger: async function(player, uiEngine, game) {
+            const playerSelect = await uiEngine.renderPlayerSelect({
+                playerName: player.name,
+                title: textPlayerRollHeader(player.name),
+                subtitle: textPlayerSelectHeader(this),
+                description: 'Choose a player to skip their turn.'
+            });
+
+            await Promise.all([
+                playerSelect.addPlayerState([
+                    {
+                        isSkip: true
+                    }
+                ]),
+                player.addPlayerState([
+                    {
+                        isSkip: true
+                    }
+                ])
+            ]);
+        }
+    },
+    "Discord": {
+        description: "Umaumaumauma Friday this Friday?",
+        effectText: "Each player, in tile order, chooses to move -1, 0, or 1 spaces (except the person who landed on this, moving only -1 or 1), triggering the tile they land on.",
+        trigger: async function(player, uiEngine, game) {
+            let allPlayers = game.getAllPlayers();
+
+            allPlayers.sort((player1, player2) => player1.tileNum - player2.tileNum);
+
+            for (const currentPlayer of allPlayers) {
+                const number = await uiEngine.renderNumberSelect({
+                    title: `${currentPlayer.name}'s Selection`,
+                    subtitle: textPlayerNumberSelectHeader(this),
+                    description: 'Choose your fate.',
+                    numberArr: player.name === currentPlayer.name ? [-1, 1] : [-1, 0, 1] // If the player is the person who stepped on this, can't keep triggering Discord.
+                });
+
+                const { gameEnded, block } = await game.movePlayerNumTiles(currentPlayer.name, number, false, null, true);
+                
+                if (gameEnded) {
+                    return gameEnded;
+                }
+
+                const newTile = game.tiles[currentPlayer.tileNum - 1];
+
+                if (currentPlayer.tileNum !== 1 && currentPlayer.tileNum !== 67 && !block) {
+                    await uiEngine.renderCardAlreadyDiscovered(newTile);
+                }
+
+                // Trigger tile.
+                if (currentPlayer.tileNum !== 1 && currentPlayer.tileNum !== 67 && !block) {
+                    const triggerGameEnded = await newTile.trigger(currentPlayer, uiEngine, game);
+
+                    return triggerGameEnded;
+                }
+
+                for (const player of allPlayers) {
+                    player.updatePlayerStateTooltip();
+                }
+            }
+        }
+    },
+    "Dongol Trumpet": {
+        description: "We're gunna BUILD A WALL.",
+        effectText: "All other players subtract 3 from their next roll.",
+        trigger: async function(player, uiEngine, game) {
+            const otherPlayers = game.getOtherPlayers();
+
+            await Promise.all(otherPlayers.map((player) => player.addPlayerState([
+                {
+                    rollAdd: -3,
+                    tile: this
+                }
+            ])));
+        }
+    },
+    "Hot Dog (Mickey Mouse)": {
+        description: "HOT DOG HOT DOG HOT DIGGITY DOG",
+        effectText: "You have fun jigging to the song. Move forward 1, 3, or 5 tiles depending on a dice roll.",
+        triggeredRollEffectText: "If 1 or 4, move 1. If 2 or 5, move 3. If 3 or 6, move 5.",
+        trigger: async function(player, uiEngine, game) {
+            const rollResult = await uiEngine.renderRoll({
+                title: textPlayerRollHeader(player.name),
+                subtitle: textPlayerTriggerRollHeader(this),
+                description: this.triggeredRollEffectText,
+                rollFn: () => {
+                    return getRandomNumber(1,6);
+                },
+                rollValues: [1,2,3,4,5,6]
+            });
+            let moveAmt = null;
+
+            if (rollResult === 1 || rollResult === 4) {
+                moveAmt = 1;
+            }
+            else if (rollResult === 2 || rollResult === 5) {
+                moveAmt = 3;
+            }
+            else {
+                moveAmt = 5;
+            }
+
+            const { gameEnded } = await game.movePlayerNumTiles(player.name, moveAmt);
+
+            if (gameEnded) {
+                return gameEnded;
+            }
+        }
+    },
+    "Gucci": {
+        description: "Oh, he got that fancy bag. Oh, money's dropping out of that bag.",
+        effectText: "Move forward 2 tiles. Each tile you were on, and just landed on, now have $10 bills on them. If a player passes through that tile, they pick up the money and add it to the winnings.",
+        trigger: async function(player, uiEngine, game) {
+            const ogTileNum = player.tileNum;
+            const { gameEnded } = await game.movePlayerNumTiles(player.name, 2);
+
+            if (gameEnded) {
+                return gameEnded;
+            }
+
+            for (let tileNum = ogTileNum; tileNum < ogTileNum + 3; tileNum++) {
+                const currentTile = game.tiles[tileNum - 1];
+                const newStatus = new Set(currentTile.status);
+
+                newStatus.add('money');
+                currentTile.status = newStatus;
+            }
+        }
+    },
+    "Balenciaga": {
+        description: "Damn, Andy, WHAT ARE THOSE?",
+        effectText: "Move forward 3 tiles. Each tile you were on, and just landed on, now have $10 bills on them. If a player passes through that tile, they pick up the money and add it to the winnings.",
+        trigger: async function(player, uiEngine, game) {
+            const ogTileNum = player.tileNum;
+            const { gameEnded } = await game.movePlayerNumTiles(player.name, 3);
+
+            if (gameEnded) {
+                return gameEnded;
+            }
+
+            for (let tileNum = ogTileNum; tileNum < ogTileNum + 4; tileNum++) {
+                const currentTile = game.tiles[tileNum - 1];
+                const newStatus = new Set(currentTile.status);
+
+                newStatus.add('money');
+                currentTile.status = newStatus;
+            }
+        }
+    },
+    "Boba": {
+        description: "Dune Coffee. Apparently Vanilla Latte is a boba drink.",
+        effectText: "Lose $2. Add 3 tiles to your next turn's roll.",
+        trigger: async function(player, uiEngine, game) {
+            game.moneyRaised -= 2;
+            await player.addPlayerState([
+                {
+                    rollAdd: 3,
+                    tile: this
+                }
+            ])
+        }
+    },
+    "Coffee": {
+        description: "Andy’s liquid of life or something. He drinks this religiously.",
+        effectText: "Skip your next turn. Add 1 tile, and a 1.5x multiplier to the following turn's roll.",
+        trigger: async function(player, uiEngine, game) {
+            await player.addPlayerState([
+                {
+                    isSkip: true,
+                    tile: this
+                },
+                {
+                    rollAdd: 1,
+                    rollMultiplier: 1.5,
+                    tile: this
+                }
+            ])
+        }
+    },
+    "Sock Coffee": {
+        description: `“Mmmm, tastes like sock water”`,
+        effectText: "Add 2 tiles to your next turn's roll. But then you realize you lost your socks after that, so -1 to the following turn's roll.",
+        trigger: async function(player, uiEngine, game) {
+            await player.addPlayerState([
+                {
+                    rollAdd: 2,
+                    tile: this
+                },
+                {
+                    rollAdd: -1,
+                    tile: this
+                }
+            ])
+        }
+    },
+    "Invincible - Thragg Slap": {
+        description: "Bitchslap the nearest player, like how Thragg manhandled Mark.",
+        effectText: "Send the closest player to you back 6 tiles. The recoil from your slap also sends you back 2 tiles.",
+        trigger: async function(player, uiEngine, game) {
+            const closestPlayer = game.getClosestPlayer(player, 6);
+            const playerTileMap = {
+                [closestPlayer.name]: -6,
+                [player.name]: -2
+            };
+
+            await game.movePlayersNumTiles(playerTileMap, 300);
+        }
+    },
+    "Dunkey": {
+        description: "Dunkeyyyy, is that you?",
+        effectText: "Move forward 2 tiles, but skip your next turn.",
+        trigger: async function(player, uiEngine, game) {
+            const { gameEnded } = await game.movePlayerNumTiles(player.name, 2);
+
+            if (gameEnded) {
+                return gameEnded;
+            }
+
+            await player.addPlayerState([
+                {
+                    isSkip: true
+                }
+            ]);
+        }
+    },
+    "Invincible - Atom Eve Mom's Cream Cheese and Olive Sandwich": {
+        description: "You take a bite out of the cream cheese and olive sandwich, and retreat back to the nearest restroom to take a dump.",
+        effectText: "Move backward 3 tiles. Skip your next turn.",
+        trigger: async function(player, uiEngine, game) {
+            await game.movePlayerNumTiles(player.name, 3);
+            await player.addPlayerState([
+                {
+                    isSkip: true
+                }
+            ]);
+        }
+    },
+    "King of the Hill - Luanne Platter": {
+        description: "Pay respects to Luanne Platter’s original VA. RIP.",
+        effectText: "Skip your next turn. Drop tears on the current tile. If someone steps on it, move them backwards 1 tile and skip their next turn.",
+        trigger: async function(player, uiEngine, game) {
+            const currentTile = game.getPlayerTile(player.name);
+            const newStatus = new Set(currentTile.status);
+
+            newStatus.add('tears');
+            currentTile.status = newStatus;
+
+            await player.addPlayerState([
+                {
+                    isSkip: true
+                }
+            ]);
+        }
+    },
+    "Dio - The World": {
+        description: "Summon Dio’s stand “The World” to stop time for other players.",
+        effectText: "Roll a dice between 1 and 3. Whatever you roll is how many turns every other player skips.",
+        triggeredRollEffectText: "Whatever you roll is how many turns every other player skips.",
+        trigger: async function(player, uiEngine, game) {
+            const otherPlayers =  game.getOtherPlayers(player.name);
+            const rollResult = await uiEngine.renderRoll({
+                title: textPlayerRollHeader(player.name),
+                subtitle: textPlayerTriggerRollHeader(this),
+                description: this.triggeredRollEffectText,
+                rollFn: () => {
+                    return getRandomNumber(1, 3);
+                },
+                rollValues: [1,2,3]
+            });
+
+            const playerState = Array(rollResult).fill({
+                isSkip: true
+            });
+
+            await Promise.all(otherPlayers.map((player) => player.addPlayerState([...playerState])));
+        }
+    },
+    "David's Nestle Creamer Frieren Attack": {
+        description: "David blasts all other players with his Nestle Creamer attack. CREAMPIED!!",
+        effectText: "Every player that is not David moves back 3 tiles.",
+        trigger: async function(player, uiEngine, game) {
+            const otherPlayers = game.getOtherPlayers('David');
+            const playerTileMap = {};
+
+            otherPlayers.forEach((player) => playerTileMap[player.name] = -3);
+
+            await game.movePlayersNumTiles(playerTileMap);
+        }
+    },
+    "Pizza Hut": {
+        description: "PIZZA TIME. No one out Pizza's the Hut.",
+        effectText: "Move forward 3 tiles, but skip your next turn.",
+        trigger: async function(player, uiEngine, game) {
+            await game.movePlayerNumTiles(player.name, 3);
+            await player.addPlayerState([
+                {
+                    isSkip: true
+                }
+            ]);
+        }
+    },
+    "The Amazing Digital Circus": {
+        description: "“Look Mr.Le, I’m Kinger.”",
+        effectText: "Roll for your next turn's direction. If 1, 2, or 3, go backwards, if 4, 5, or 6, go forwards.",
+        triggeredRollEffectText: "If 1, 2, or 3, next turn's roll is backwards, if 4, 5, or 6, next turn's roll is forwards.",
+        trigger: async function(player, uiEngine, game) {
+            const rollResult = await uiEngine.renderRoll({
+                title: textPlayerRollHeader(player.name),
+                subtitle: textPlayerTriggerRollHeader(this),
+                description: this.triggeredRollEffectText,
+                rollFn: () => {
+                    return getRandomNumber(1, 6);
+                },
+                rollValues: [1,2,3,4,5,6]
+            });
+
+            if (rollResult >= 1 && rollResult <= 3) {
+                await player.addPlayerState([
+                    {
+                        rollMultiplier: -1
+                    }
+                ]);
+            }
+        }
+    },
+    "Age Revealer": {
+        description: "Aren’t you like 67, Andy?",
+        effectText: "Andy picks a number between 1 and 10. The other players, together, pick a number in the same range. If they get the number, they move forward 2 tiles. If not, they move back 2 tiles.",
+        trigger: async function(player, uiEngine, game) {
+            const andyNumber = await uiEngine.renderNumberSelect({
+                title: "Andy's Selection",
+                subtitle: textPlayerNumberSelectHeader(this),
+                description: `Andy, choose a number between 1 and 10.`,
+                numberArr: [1,2,3,4,5,6,7,8,9,10]
+            });
+
+            const davidDerekNumber = await uiEngine.renderNumberSelect({
+                title: "David and Derek's Selection",
+                subtitle: textPlayerNumberSelectHeader(this),
+                description: `David and Derek, choose a number between 1 and 10.`,
+                numberArr: [1,2,3,4,5,6,7,8,9,10]
+            });
+
+            let playerTileMap = null;
+
+            if (andyNumber === davidDerekNumber) {
+                playerTileMap = {
+                    'David': 2,
+                    'Derek': 2
+                };
+            }
+            else {
+                playerTileMap = {
+                    'David': -2,
+                    'Derek': -2
+                };
+            }
+
+            const { gameEnded } = await game.movePlayersNumTiles(playerTileMap);
+
+            if (gameEnded) {
+                return gameEnded;
+            }
+        },
+    },
+    "Obsession": {
+            description: "Bear did nothing wrong. He was the victim!!!",
+            effectText: "Choose a player. The player is now obsessed with you. They move to you (even if they're in jail or have protection), and gives up their autonomy for 2 turns (they skip their own turns, and follow you instead.) This ends if the player goes to jail (obsessed player goes with.)",
+            trigger: async function(player, uiEngine, game) {
+                const playerSelect = await uiEngine.renderPlayerSelect({
+                    playerName: player.name,
+                    title: textPlayerRollHeader(player.name),
+                    subtitle: textPlayerSelectHeader(this),
+                    description: 'Choose a player to become obsessed with you.'
+                });
+
+                if (playerSelect.playerState[0]?.isJail) { // If player is in jail, jailbreak.
+                    for (const state of playerSelect.playerState) {
+                        delete state.isJail;
+                    }
+
+                    await game.removePlayerFromJail(playerSelect.name);
+                }
+
+                await game.movePlayerToTile(playerSelect.name, player.tileNum, false, 300, true, true);
+
+                player.specialTileEffects = {
+                    ...player.specialTileEffects,
+                    obsessed: playerSelect
+                };
+
+                playerSelect.specialTileEffects = {
+                    ...playerSelect.specialTileEffects,
+                    obsessedWith: {
+                        player,
+                        turns: 3
+                    }
+                }
+            }
+
+    },
+    "Jojo - Father Pucci": {
+        description: "Reset the universe. For DIO!!!!",
+        effectText: "Re-shuffle the entire board’s tiles.",
+        trigger: async function(player, uiEngine, game) {
+            const allPaths = game.gameBoardEle.querySelectorAll('.js-game-board__defs ~ path');
+            const allPlayers = game.getAllPlayers();
+            const playersOccupiedMap = {};
+
+            for (const player of allPlayers) {
+                playersOccupiedMap[player.tileNum] = [...(playersOccupiedMap[player.tileNum] ?? []), player.name];
+            }
+
+            let newTiles = randomizeArr(game.tiles.slice(1, 66)).map((tile, idx) => new Tile({
+                ...tile,
+                pathEle: allPaths[idx + 1],
+                coords: Game.getTileCoords(game.gameBoardEle, game.boardPathEle, idx + 2),
+                _playersOccupied: playersOccupiedMap[idx + 2] ?? [],
+                num: idx + 2
+            }));
+
+            newTiles = [game.tiles[0], ...newTiles, game.tiles[66]];
+
+            const boardDefs = uiEngine.gameRootEle.querySelector('.js-game-board__defs');
+            const boardCopyDefs = uiEngine.gameRootEle.querySelector('.js-game-board-copy__defs');
+            const boardImages = uiEngine.gameRootEle.querySelectorAll('image');
+
+            boardImages.forEach((ele) => ele.remove());
+            boardDefs.innerHTML = '';
+            boardCopyDefs.innerHTML = '';
+
+            game.tiles = newTiles;
+
+            await Promise.all(game.tiles.filter((tile) => tile.isRendered).map((tile) => uiEngine.renderTileOnBoard(tile)));
+
+            game.tiles.forEach((tile) => {
+                if (tile.status.size) {
+                    tile.status = new Set(tile.status);
+                }
+            });
+        }
+    }
 };
 
-// export default [
-//     "Ricky/Roshan",
-//     "Pokemon UNITE",
-//     "Cheesecake Factory",
-//     "D.A.D.",
-//     "Future Andy",
-//     "Domino's",
-//     "Tokyo Revenger's Climax Card",
-//     "Instagram Reels",
-//     "Hot Dog",
-//     "Clannad - Basketball",
-//     "Pokemon UNITE",
-//     "Bed",
-//     "Olive Garden",
-//     "Domino's",
-//     "Better Call Saul - Kim Sexler",
-//     "Alarm Clock",
-//     "Ruffles (Chips)",
-//     "Starbucks Dark Roast Coffee",
-//     "King of the Hill - Cotton Hill",
-//     "Tokyo Revenger's Climax Card",
-//     "Clannad - Basketball",
-//     "D.A.D.",
-//     "Derek Sleeping",
-//     "Number Guesser",
-//     "Alarm Clock",
-//     "Wordle",
-//     "SIX SEVEN",
-//     "King of the Hill - Cotton Hill",
-//     "Heroes of the Storm - Lili",
-//     "Umamusume (Trivia)",
-//     "Pump and Dump",
-//     "D.A.D.",
-//     "Breaking Bad (Trivia)",
-//     "King of the Hill (Trivia)",
-//     "Invincible (Trivia)",
-//     "Invincible - THINK MARK",
-//     "Andrew Tate",
-//     "Frieren",
-//     "Big Mac",
-//     "Aero Pegasus Beyblade",
-//     "D.A.D.",
-// ]
+export default [
+    "Gucci",
+    "Andrew Tate",
+    "Pokemon UNITE",
+    "Umamusume - Gold Ship",
+    "Starbucks Dark Roast Coffee",
+    "Andy Poetry Performance",
+    "Andy Teaching",
+    "David English",
+    "Winner Winner Chicken Dinner",
+    "ROBLOX",
+    "Obsession",
+    "Umamusume (Trivia)",
+    "Breaking Bad (Trivia)",
+    "King of the Hill (Trivia)",
+    "Invincible (Trivia)",
+    "Andrew Tate",
+    "Catan (Andy Cheating)",
+    "Andy House Service",
+    "Big E's",
+    "Jojo - Father Pucci",
+    "Gucci",
+    "Better Call Saul - Lalo Salamanca",
+    "Waterman 2000",
+    "Camera",
+    "D.A.D.",
+    "Future Andy",
+    "Domino's",
+    "Tokyo Revenger's Climax Card",
+    "Instagram Reels",
+    "Hot Dog",
+    "Clannad - Basketball",
+    "Pokemon UNITE",
+    "Bed",
+    "Olive Garden",
+    "Domino's",
+    "Better Call Saul - Kim Sexler",
+    "Alarm Clock",
+    "Ruffles (Chips)",
+    "Starbucks Dark Roast Coffee",
+    "King of the Hill - Cotton Hill",
+    "Tokyo Revenger's Climax Card",
+    "Clannad - Basketball",
+    "D.A.D.",
+    "Derek Sleeping",
+    "Number Guesser",
+    "Alarm Clock",
+    "Wordle",
+    "SIX SEVEN",
+    "King of the Hill - Cotton Hill",
+    "Heroes of the Storm - Lili",
+    "Umamusume (Trivia)",
+    "Pump and Dump",
+    "D.A.D.",
+    "Breaking Bad (Trivia)",
+    "King of the Hill (Trivia)",
+    "Invincible (Trivia)",
+    "Invincible - THINK MARK",
+    "Andrew Tate",
+    "Frieren",
+    "Big Mac",
+    "Aero Pegasus Beyblade",
+    "D.A.D.",
+]
 
-const testArr = Array(65).fill("King of the Hill - Cotton Hill");
-testArr[1] = "Ching Ping Cheung";
-testArr[2] = "King of the Hill - Hank Hill";
+// const testArr = Array(65).fill("King of the Hill - Cotton Hill");
+// testArr[1] = "Ching Ping Cheung";
+// testArr[2] = "King of the Hill - Hank Hill";
 
-export default testArr;
+// export default testArr;

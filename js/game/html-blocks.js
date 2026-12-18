@@ -711,4 +711,5 @@ export const htmlPlayerDecorations = (decorations) => `
 export const textPlayerRollHeader = (playerName) => `${playerName}'s turn`;
 export const textPlayerTriggerRollHeader = (tile) => `Trigger roll: ${tile.name}`;
 export const textPlayerNumberSelectHeader = (tile) => `Number select: ${tile.name}`;
+export const textPlayerSelectHeader = (tile) => `Player select: ${tile.name}`;
 export const textJailRollSubheader = (turnsLeftInJail) => `Get out of jail roll. Turns left in jail after this roll: ${turnsLeftInJail}`;

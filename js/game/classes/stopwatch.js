@@ -16,6 +16,7 @@ export default class Stopwatch {
         this.alreadyCompleted = false;
         this.countdownSongs = countdownSongs; // { sound, timeRemainingMS }
         this.countdownSongIdx = 0;
+        this.songFaded = false;
     }
 
     render() {
@@ -55,15 +56,18 @@ export default class Stopwatch {
             if (this.update()) {
                 this.frameId = null;
                 setTimeout(() => {
-                    if (!this.alreadyCompleted && this.countdownSongs) {
+                    if (this.countdownSongs) {
                         const lastSound = this.countdownSongs[this.countdownSongs.length - 1].sound;
                         const lastSoundVolume = lastSound.volume();
 
-                        lastSound.fade(lastSound.volume(), 0, 1500);
-                        lastSound.once('fade', function() {
-                            lastSound.stop();
-                            lastSound.volume(lastSoundVolume);
-                        });
+                        if (!this.songFaded) {
+                            this.songFaded = true;
+                            lastSound.fade(lastSound.volume(), 0, 1500);
+                            lastSound.once('fade', function() {
+                                lastSound.stop();
+                                lastSound.volume(lastSoundVolume);
+                            });
+                        }
                     }
                 }, 1000);
                 if (!this.alreadyCompleted) {
@@ -90,6 +94,21 @@ export default class Stopwatch {
                 if (!this.alreadyCompleted) {
                     this.frameId = null;
                     this.alreadyCompleted = true;
+
+                    if (this.countdownSongs) {
+                        const lastSound = this.countdownSongs[this.countdownSongs.length - 1].sound;
+                        const lastSoundVolume = lastSound.volume();
+
+                        if (!this.songFaded) {
+                            this.songFaded = true;
+                            lastSound.fade(lastSound.volume(), 0, 1500);
+                            lastSound.once('fade', function() {
+                                lastSound.stop();
+                                lastSound.volume(lastSoundVolume);
+                            });
+                        }
+                    }
+
                     this.onComplete?.(this.onCompletePromiseToResolve);
                 }
             }, this.durationMS - 500);
@@ -106,15 +125,18 @@ export default class Stopwatch {
 
     stop() {
         if (this.durationMS) {
-            if (!this.alreadyCompleted && this.countdownSongs) {
-                const lastSound = this.countdownSongs[this.countdownSongIdx].sound;
+            if (this.countdownSongs) {
+                const lastSound = this.countdownSongs[this.countdownSongs.length - 1].sound;
                 const lastSoundVolume = lastSound.volume();
 
-                lastSound.fade(lastSound.volume(), 0, 1500);
-                lastSound.once('fade', function() {
-                    lastSound.stop();
-                    lastSound.volume(lastSoundVolume);
-                });
+                if (!this.songFaded) {
+                    this.songFaded = true;
+                    lastSound.fade(lastSound.volume(), 0, 1500);
+                    lastSound.once('fade', function() {
+                        lastSound.stop();
+                        lastSound.volume(lastSoundVolume);
+                    });
+                }
             }
 
             if (this.frameId === null) return;

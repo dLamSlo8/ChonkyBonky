@@ -18,9 +18,11 @@ export default class Player {
     constructor(
         name,
         imageURL,
+        game
     ) {
         this.uuid = crypto.randomUUID();
         this.name = name;
+        this.game = game;
         this._tileNum = 0;
         this.imageURL = imageURL;
         this._position = {x: 0, y: 0};
@@ -634,6 +636,18 @@ export default class Player {
                 }
             }
         }
+
+        // --- Start - Special Tiles ---
+        if (this.specialTileEffects.obsessedWith) {
+            tileCountMap = {
+                ...tileCountMap,
+                "Obsession": {
+                    tile: this.game.tiles.find((tile) => tile.name === "Obsession"),
+                    count: this.specialTileEffects.obsessedWith.turns
+                }
+            }
+        }
+        // --- End - Special Tiles ---
 
         stateWrapperEle.innerHTML = htmlPlayerStateTooltip({
             numProtection,
