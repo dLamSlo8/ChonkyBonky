@@ -10,13 +10,16 @@ export default {
     "breaking-bad": {
         resultText: {
             positive: [
-
+                "TIGHT TIGHT TIGHT. You're as good as that blue stuff.",
+                "YEA, SCIENCE. Now that's how it's done."
             ],
             neutral: [
-
+                "Just another day at school am I right?",
+                "I think any lawyer can help. You don't need a Saul Goodman"
             ],
             negative: [
-                "Truly a Gold Ship performance. Try harder next time."
+                "You're no Walter White. Stay in school kid.",
+                "We told you to use a plastic bucket. Now you've made a mess..."
             ]
         },
         questions: breakingBadQuizQuestions
@@ -24,13 +27,15 @@ export default {
     invincible: {
         resultText: {
             positive: [
-
+                "You are **Invincible theme plays** (get it? Invincible?)",
+                "You're the atom to my eve. Good scores all around"
             ],
             neutral: [
-
+                "Sounds like you're going through a crisis kid. You might want to hold on to your suit for later.",
             ],
             negative: [
-                "Truly a Gold Ship performance. Try harder next time."
+                "Sounds like the viltrimites really did a number to you to get this low",
+                "Do you have Eve's parents or something? You might want to study up a bit more in a better place"
             ]
         },
         questions: invincibleQuizQuestions
@@ -38,13 +43,13 @@ export default {
     "king-of-the-hill": {
         resultText: {
             positive: [
-
+                "Whoa-oa-oa. Now you're grilling with propane. That's why you got these high marks",
             ],
             neutral: [
-
+                "Not quite the king of the hill, but maybe a pawn of the hill."
             ],
             negative: [
-                "Truly a Gold Ship performance. Try harder next time."
+                "Bobby. That there's charcoal, you're being a disgrace to the family."
             ]
         },
         questions: kingOfTheHillQuizQuestions
@@ -52,13 +57,18 @@ export default {
     umamusume: {
         resultText: {
             positive: [
-
+                "OOOO UMAPYOI. Get ready for your victory dance because you had that in the bag.",
+                "KANPAIII. Dig in to today's food. It's all on the trainer today.",
+                "You must be Oguri Cap because you're the peak."
             ],
             neutral: [
-
+                "3rd place isn't that bad. Maybe we just need some more training. Or maybe you need the visit your family arc.",
+                "You remember White Heroine? You're just like her. You'll get there with enough training."
             ],
             negative: [
-                "Truly a Gold Ship performance. Try harder next time."
+                "Truly a Gold Ship performance. Try harder next time.",
+                "Have you passed your peak? Might want to ask Nature Sensei for some advice",
+                "Special Week? I don't think you're even having a special day. Might want to get some luck on your side."
             ]
         },
         questions: umamusumeQuizQuestions
