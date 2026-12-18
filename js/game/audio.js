@@ -8,7 +8,7 @@ const tracks = {
   tenS: 'SFX/minigame/10s.mp3',
   ten2S: 'SFX/minigame/10s-2.mp3',
   keypress: 'SFX/keypress.mp3',
-  // diceRoll: 'SFX/dice_roll/single-dice-roll.mp3'
+  diceRoll: 'SFX/dice_roll/single-dice-roll.mp3'
 };
 
 export const sounds = Object.fromEntries(

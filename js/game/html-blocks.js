@@ -62,14 +62,24 @@ export const htmlTileImg = (imageURL, tileNum, {
     />
 `;
 
-export const htmlCard = (tile, withSmallPadding) => `
+export const htmlCard = (tile, withSmallPadding, withSmallFontSize) => `
+    <div 
+    class="c-card js-card" 
+    style="--card-bg: url('${tile.fullImageURL}');">
+    </div>
+`;
+
+export const htmlOldCard = (tile, withSmallPadding, withSmallFontSize) => `
     <div 
     class="c-card js-card" 
     style="--card-bg: url('${tile.fullImageURL}'); 
         ${tile.fullImageData?.aspectRatio ? `--aspect-ratio: ${tile.fullImageData.aspectRatio};` : ''}
         ${withSmallPadding && tile.fullImageData ? 
             ((tile.fullImageData.smallPadding ?? tile.fullImageData.padding) ? `--padding: ${tile.fullImageData.smallPadding ?? tile.fullImageData.padding};` : '')
-            : (tile.fullImageData?.padding ? `--padding: ${tile.fullImageData.padding};` : '')}">
+            : (tile.fullImageData?.padding ? `--padding: ${tile.fullImageData.padding};` : '')}
+        ${withSmallFontSize && tile.fullImageData ? 
+            ((tile.fullImageData.smallFontSize ?? tile.fullImageData.fontSize) ? `--font-size: ${tile.fullImageData.smallFontSize ?? tile.fullImageData.fontSize};` : '')
+            : (tile.fullImageData?.fontSize ? `--font-size: ${tile.fullImageData.fontSize};` : '')}">
         <div class="c-card__text">
             <h2>${tile.name}</h2>
             <p>${tile.description}</p>
@@ -87,12 +97,37 @@ export const htmlCustomPlayerRollHeader = (playerName, tile) => `
 
 export const htmlModalCardDiscovered = (tile) => `
     <div class="c-card-discovered">
-        <span class="c-card-discovered__tag">Card Discovered!</span>
+        
         ${htmlCard(tile)}
         <div class="flex items-center gap-3">
             <button class="c-btn js-card-discovered__close" data-variant="active" data-enter-target>Continue</button>
             <button class="c-btn js-card-discovered__show-small" data-variant="active">Show Small</button>
+            <button class="c-btn js-card-discovered__show-smaller" data-variant="active">Show Smaller</button>
         </div>
+    </div>
+`;
+
+export const htmlModalCards = (tileArr, discoveredArr) => `
+    <div class="c-cards-modal js-cards-modal">
+        <div class="flex justify-center items-center gap-5">
+            ${tileArr.map((tile, idx) => `
+                <div class="c-card-discovered js-card-discovered" data-idx="${idx}">
+                    <span class="c-card-discovered__tag">${discoveredArr[idx] ? 'Card Already Discovered!' : 'Card Discovered!'}</span>
+                    ${htmlCard(tile)}
+                </div>
+            `).join('')}
+        </div>
+        <div class="flex items-center gap-3">
+            <button class="c-btn flex items-center gap-1 js-card-discovered__prev" data-variant="active" data-disabled>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                <span>Prev Card</span>
+            </button>
+            <button class="c-btn flex items-center gap-1 js-card-discovered__next" data-variant="active">
+                <span>Next Card</span>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-arrow-right"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </button>
+        </div>
+        <button class="c-btn js-card-discovered__close" data-variant="active" data-enter-target>Continue</button>
     </div>
 `;
 
@@ -374,6 +409,8 @@ export const htmlBasePlayerRoll = `
         <div class="c-number-animator js-number-animator" data-hidden><span class="c-number-animator__number js-number-animator__number"></span></div>
         <div class="c-player-selector js-player-selector-slot" data-hidden>
         </div>
+        <div class="c-number-selector js-number-selector-slot" data-hidden></div>
+        <button class="c-btn c-roll-button js-number-selector-button mt-4" data-hidden data-variant="active" data-disabled>Confirm</button>
     </div>
     <div class="c-card-timer-progress js-card-timer-progress" data-invisible>
         <div class="c-card-timer-progress-inner js-player-roll-timer-progress-inner"></div>
@@ -385,6 +422,12 @@ export const htmlPlayerSelector = (currPlayerName) => {
 
     return otherPlayers.reduce((acc, val) => `${acc}<button class="c-player-selector-btn js-player-selector" data-name="${val}"><img class="c-player-img" src="/img/game/${val.toLowerCase()}-piece.png" alt=""></button>`, '');
 }
+
+export const htmlNumberSelector = (numberArr) => `
+    ${numberArr.map((number) => `
+        <button class="c-number-selector__number js-number-selector__number" data-number="${number}">${number}</button>
+    `).join('')}
+`;
 
 export const htmlPlayerStateTooltip = ({
     numProtection,
@@ -659,6 +702,13 @@ export const htmlMinigameChooseNumberContent = () => `
     </div>
 `;
 
+export const htmlPlayerDecorations = (decorations) => `
+    ${decorations.map(({ imgURL, size, top, left }) => `
+        <img class="c-player-decoration" src="${imgURL}" style="${size ? `--size: ${size};` : ''}${top ? `--top: ${top};` : ''}${left ? `--left: ${left};` : ''}" />
+    `).join('')}
+`;
+
 export const textPlayerRollHeader = (playerName) => `${playerName}'s turn`;
 export const textPlayerTriggerRollHeader = (tile) => `Trigger roll: ${tile.name}`;
+export const textPlayerNumberSelectHeader = (tile) => `Number select: ${tile.name}`;
 export const textJailRollSubheader = (turnsLeftInJail) => `Get out of jail roll. Turns left in jail after this roll: ${turnsLeftInJail}`;

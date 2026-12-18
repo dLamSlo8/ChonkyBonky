@@ -10,7 +10,7 @@ export const getRandomNumber = (minValue, numValues, onlyRandomValue) => { // on
   
   window.crypto.getRandomValues(array);
 
-  const randomFloat = array[0] / (0xFFFFFFFF + 1);
+  const randomFloat = array[0] / 0x100000000;
   return onlyRandomValue ? randomFloat : Math.floor(randomFloat * numValues) + minValue;
 }
 
@@ -73,6 +73,8 @@ export const DEFAULT_CARD_ALREADY_DISCOVERED_RESOLVE_MS = 4000;
 export const DEFAULT_CARD_ALREADY_DISCOVERED_DISAPPEAR_MS = 8000;
 
 export const TILE_IMG_PATH = '/img/game/tiles/';
+
+export const TILE_IMG_WHITE_BG_PATH = '/img/game/tiles/white_bg/';
 
 export const TILE_FULL_IMG_PATH = '/img/game/tiles/full/';
 

@@ -1,4 +1,4 @@
-import { htmlPlayerProtectionTooltip, htmlPlayerStateTooltip, htmlPlayerTileConsume } from "../html-blocks.js";
+import { htmlPlayerDecorations, htmlPlayerProtectionTooltip, htmlPlayerStateTooltip, htmlPlayerTileConsume } from "../html-blocks.js";
 import { DEFAULT_MAX_ROLL, DEFAULT_MIN_ROLL, waitForDOMUpdate, sleep } from "../util.js";
 
 export default class Player {
@@ -26,9 +26,36 @@ export default class Player {
         this._position = {x: 0, y: 0};
         this.htmlEle = document.querySelector(`.js-player[data-name="${name.toLowerCase()}"]`);
         this.rollRange = { min: 1, numValues: 7 };
-        this.persistentState = [];
+        this.specialTileEffects = {};
         this.numProtection = 0;
-        this._playerState = []; // [{ isSkip: boolean, isJail: boolean, rollMultiplier, rollRange }]
+        this._playerState = []; // [{ isSkip: boolean, isJail: boolean, rollMultiplier, rollRange: { minValue, numValues, exact } }]
+        this._decorations = new Set();
+    }
+
+    static DECORATION_MAP = {
+        'hotdog': {
+            imgURL: '/img/game/status-effects/HotdogSuit.png',
+            size: '71px',
+            top: '64%',
+            left: '45%'
+        },
+        'pizzahut': {
+            imgURL: '/img/game/status-effects/PizzaHutHat.png',
+            top: '-10.3%',
+            size: '60px'
+        }
+    }
+
+    set decorations(newDecorations) {
+        const decorationsWrapperEle = this.htmlEle.querySelector('.js-player-decoration-wrapper');
+
+        decorationsWrapperEle.innerHTML = htmlPlayerDecorations([...newDecorations].map((decoration) => Player.DECORATION_MAP[decoration]));
+
+        this._decorations = newDecorations;
+    }
+
+    get decorations() {
+        return this._decorations;
     }
 
     set tileNum(newTileNum) {
@@ -84,10 +111,11 @@ export default class Player {
             const tileConsumeEle = this.htmlEle.querySelector('.js-player__tile-consume');
             const playerImgEffectMaskEle = this.htmlEle.querySelector('.js-player-img__effect-mask');
 
-            this.htmlEle.style.setProperty('z-index', '1');
+            this.htmlEle.style.setProperty('z-index', '5');
             tileConsumeEle.innerHTML = htmlPlayerTileConsume('/img/game/status-effects/Protection.png');
             
             await waitForDOMUpdate();
+            await sleep(100);
 
             const tileToConsumeEle = this.htmlEle.querySelector('.js-player__tile-to-consume');
 
@@ -165,7 +193,7 @@ export default class Player {
                     const rollAdd = playerStateObj.rollAdd;
 
                     if (rollAdd < 0) {
-                        valAppend = `-${rollAdd}`;
+                        valAppend = `${rollAdd}`;
                     }
                     
                     break;
@@ -213,6 +241,14 @@ export default class Player {
      *  exact?: number[]
      *  add?: number[] // Add numbers to the base range
      * },
+     * preRoll: {
+     *  fn: () => void,
+     *  tile: Tile
+     * },
+     * postRoll: {
+     *  fn: () => void,
+     *  tile: Tile
+     * },
      * rollFn?: () => void,
      * tile?: Tile,
      * icon?: "DiceUp" | "DiceDown" | "Armor",
@@ -251,22 +287,79 @@ export default class Player {
                         }
                     }
                 }
+                // Do the same for preRoll and postRoll
+                if (edit.preRoll) {
+                    const existingPreRollTile = currPlayerState?.preRoll?.tile;
+
+                    if (existingPreRollTile) { // Search buffTiles then debuffTiles
+                        let foundTileIdx = null;
+
+                        foundTileIdx = currPlayerState?.buffTiles?.findIndex((compareTile) => existingPreRollTile.name === compareTile.name);
+
+                        if (foundTileIdx === undefined || foundTileIdx === -1) {
+                            foundTileIdx = currPlayerState.debuffTiles.findIndex((compareTile) => existingPreRollTile.name === compareTile.name);
+                            
+                            currPlayerState.debuffTiles.splice(foundTileIdx, 1);
+                        }
+                        else {
+                            currPlayerState.buffTiles.splice(foundTileIdx, 1);
+                        }
+                    }
+                }
+
+                if (edit.postRoll) {
+                    const existingPostRollTile = currPlayerState?.postRoll?.tile;
+
+                    if (existingPostRollTile) { // Search buffTiles then debuffTiles
+                        let foundTileIdx = null;
+
+                        foundTileIdx = currPlayerState?.buffTiles?.findIndex((compareTile) => existingPostRollTile.name === compareTile.name);
+
+                        if (foundTileIdx === undefined || foundTileIdx === -1) {
+                            foundTileIdx = currPlayerState.debuffTiles.findIndex((compareTile) => existingPostRollTile.name === compareTile.name);
+                            
+                            currPlayerState.debuffTiles.splice(foundTileIdx, 1);
+                        }
+                        else {
+                            currPlayerState.buffTiles.splice(foundTileIdx, 1);
+                        }
+                    }
+                }
+
+                if (edit.rollFn) {
+                    const existingPostRollTile = currPlayerState?.rollFn?.tile;
+
+                    if (existingPostRollTile) { // Search buffTiles then debuffTiles
+                        let foundTileIdx = null;
+
+                        foundTileIdx = currPlayerState?.buffTiles?.findIndex((compareTile) => existingPostRollTile.name === compareTile.name);
+
+                        if (foundTileIdx === undefined || foundTileIdx === -1) {
+                            foundTileIdx = currPlayerState.debuffTiles.findIndex((compareTile) => existingPostRollTile.name === compareTile.name);
+                            
+                            currPlayerState.debuffTiles.splice(foundTileIdx, 1);
+                        }
+                        else {
+                            currPlayerState.buffTiles.splice(foundTileIdx, 1);
+                        }
+                    }
+                }
 
                 if (edit.isSkip) {
                     hasSkip = true;
                 }
 
-                const isBuff = Player.checkStatIsBuff('rollAdd', edit.rollAdd) === true 
+                const isBuff = (edit.tileEffect && edit.tileEffect === 'negative') ? false : (Player.checkStatIsBuff('rollAdd', edit.rollAdd) === true 
                     || Player.checkStatIsBuff('rollMultiplier', edit.rollMultiplier) === true 
                     || Player.checkStatIsBuff('rollRange', edit.rollRange) === true
                     || (edit.tileEffect && edit.tileEffect === 'positive')
-                    || (edit.icon && (edit.icon === "DiceUp" || edit.icon === "Armor"));
+                    || (edit.icon && (edit.icon === "DiceUp" || edit.icon === "Armor")));
 
-                const isDebuff = Player.checkStatIsBuff('rollAdd', edit.rollAdd) === false 
+                const isDebuff = (edit.tileEffect && edit.tileEffect === 'positive') ? false : (Player.checkStatIsBuff('rollAdd', edit.rollAdd) === false 
                     || Player.checkStatIsBuff('rollMultiplier', edit.rollMultiplier) === false 
                     || Player.checkStatIsBuff('rollRange', edit.rollRange) === false
                     || (edit.tileEffect && edit.tileEffect === 'negative')
-                    || (edit.icon && edit.icon === "DiceDown");
+                    || (edit.icon && edit.icon === "DiceDown"));
 
 
                 if (isBuff) {
@@ -293,6 +386,14 @@ export default class Player {
                     ...(edit.rollMultiplier && {
                         rollMultiplier: (currPlayerState?.rollMultiplier ?? 1) * edit.rollMultiplier
                     }),
+                    ...(edit.rollFn && {
+                        rollFn: {
+                            ...edit.rollFn,
+                            ...(edit.tile && {
+                                tile: edit.tile
+                            })
+                        }
+                    }),
                     ...(edit.rollRange && {
                         rollRange: {
                             ...edit.rollRange,
@@ -303,6 +404,12 @@ export default class Player {
                         ...(edit.rollRange.add && {
                             rollRangeAdd: edit.rollRange.add
                         })
+                    }),
+                    ...(edit.preRoll && {
+                        preRoll: edit.preRoll
+                    }),
+                    ...(edit.postRoll && {
+                        postRoll: edit.postRoll
                     }),
                     ...(isBuff && edit.tile && !currPlayerState?.buffTiles?.some((tile) => tile.name === edit.tile.name) && {
                         buffTiles: [...(currPlayerState?.buffTiles ?? []), edit.tile]
@@ -367,10 +474,11 @@ export default class Player {
                     const icon = editsArr[0]?.icon;
 
                     if (tile || icon) {
-                        this.htmlEle.style.setProperty('z-index', '2');
+                        this.htmlEle.style.setProperty('z-index', '5');
                         tileConsumeEle.innerHTML = htmlPlayerTileConsume(icon ? `/img/game/status-effects/${icon}.png` : (tile.effectImageURL ?? tile.imageURL));
                         
                         await waitForDOMUpdate();
+                        await sleep(100);
 
                         const tileToConsumeEle = this.htmlEle.querySelector('.js-player__tile-to-consume');
 
@@ -421,10 +529,11 @@ export default class Player {
                 const tileConsumeEle = this.htmlEle.querySelector('.js-player__tile-consume');
                 const playerImgEffectMaskEle = this.htmlEle.querySelector('.js-player-img__effect-mask');
 
-                this.htmlEle.style.setProperty('z-index', '2');
+                this.htmlEle.style.setProperty('z-index', '5');
                 tileConsumeEle.innerHTML = htmlPlayerTileConsume('/img/game/status-effects/Skip.png');
                 
                 await waitForDOMUpdate();
+                await sleep(100);
 
                 const tileToConsumeEle = this.htmlEle.querySelector('.js-player__tile-to-consume');
 
@@ -448,6 +557,43 @@ export default class Player {
 
             console.log("New player state: ", newPlayerState);
             this.playerState = newPlayerState;
+        })
+    }
+
+    /* 
+        Call when the effect isn't necessarily a buff or debuff tile that is automatically checked. Ex: Domino's move-back.
+    */
+    async consumeProtection(type) {
+        const typeImgMap = {
+            'dice-down': '/img/game/status-effects/DiceDown.png',
+            'dominos': '/img/game/tiles/dominos.png'
+        };
+
+        return new Promise(async (resolve) => {
+            if (this.numProtection > 0) {
+                await (() => {
+                    return new Promise(async (resolve) => {
+                        const playerProtectionEle = this.htmlEle.querySelector('.js-player__protection');
+
+                        playerProtectionEle.innerHTML = htmlPlayerProtectionTooltip(typeImgMap[type]);
+                        playerProtectionEle.removeAttribute('data-invisible');
+
+                        await sleep(1500);
+                        
+                        playerProtectionEle.setAttribute('data-invisible', '');
+                        playerProtectionEle.addEventListener('transitionend', () => {
+                            playerProtectionEle.innerHTML = '';
+                            resolve();
+                        }, { once: true });
+                    })
+                })();
+
+                this.numProtection--;
+                return resolve(true);
+            }
+            else {
+                return resolve(false);
+            }
         })
     }
 

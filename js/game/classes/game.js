@@ -1,5 +1,5 @@
 import tileData, { tileEffectMap } from '../tile-data.js';
-import { sleep, tileLengthArr, PLAYER_NAMES, TURNS_IN_JAIL, PLAYER_MOVEMENT_TRANSITION_MS, NUM_TILES, TILE_IMG_PATH, TILE_FULL_IMG_PATH, ROLL_CHANCE_67, getRandomNumber, getResolveMS } from '../util.js';
+import { sleep, tileLengthArr, PLAYER_NAMES, TURNS_IN_JAIL, PLAYER_MOVEMENT_TRANSITION_MS, NUM_TILES, TILE_IMG_PATH, TILE_FULL_IMG_PATH, ROLL_CHANCE_67, getRandomNumber, getResolveMS, TILE_IMG_WHITE_BG_PATH } from '../util.js';
 import Tile from './tile.js';
 import Player from './player.js';
 import UIEngine from './ui-engine.js';
@@ -67,8 +67,14 @@ export default class Game {
      * @param {Player} player2 Player to compare
      * @returns {number} Distance value
      */
-    getDistanceBetweenPlayers(player1, player2) {
-        return Math.abs(player1.tileNum - player2.tileNum);
+    getDistanceBetweenPlayers(player1, player2, noAbs) {
+        return noAbs ? player2.tileNum - player1.tileNum : Math.abs(player1.tileNum - player2.tileNum);
+    }
+
+    getAllPlayersWithinRange(player, tileLimit) {
+        const otherPlayers = this.getOtherPlayers(player.name);
+
+        return otherPlayers.filter((comparePlayer) => this.getDistanceBetweenPlayers(player, comparePlayer) <= tileLimit && !comparePlayer.playerState[0]?.isJail);
     }
 
     getClosestPlayer(player, tileLimit) {
@@ -103,6 +109,10 @@ export default class Game {
         return this.players[playerName];
     }
 
+    getAllPlayers() {
+        return this.playerOrder.map((playerName) => this.players[playerName]);
+    }
+
     testMovePlayerToPathLength(length) {
         const boardWidth = this.gameBoardEle.clientWidth;
         const boardAttrWidth = parseInt(this.gameBoardEle.getAttribute('width')); 
@@ -124,26 +134,48 @@ export default class Game {
      *  [playerName: string]: number
      * }} playerNumTilesMap 
      */
-    async movePlayersNumTiles(playerNumTilesMap) {
+    async movePlayersNumTiles(playerNumTilesMap, speedMS) { 
         const resObj = {};
 
         for (const playerName of Object.keys(playerNumTilesMap)) {
+            if (playerNumTilesMap[playerName] < 0) { // Consume protection
+                const consumed = await this.players[playerName].consumeProtection('dice-down');
+
+                if (consumed) {
+                    continue;
+                }
+            }
+
             resObj[playerName] = {
                 tileNum: Math.min(Math.max(this.players[playerName].tileNum + playerNumTilesMap[playerName], 1), 67),
                 direction: playerNumTilesMap[playerName] > 0 ? 1 : -1
             };
         }
 
-        return await this.movePlayersToTiles(resObj);
+        console.log(resObj);
+
+        return await this.movePlayersToTiles(resObj, speedMS);
     }
 
-    async movePlayersToTiles(playerTilesMap) {
-        let playersToMove = Object.keys(playerTilesMap).map((playerName) => this.players[playerName]).filter((player) => !player.playerState[0]?.isJail);
+    async movePlayersToTiles(playerTilesMap, speedMS) {
+        let filteredPlayersToMove = Object.keys(playerTilesMap).map((playerName) => this.players[playerName]).filter((player) => !player.playerState[0]?.isJail);
         let isInitialMove = true;
+        let playersToMove = filteredPlayersToMove.filter((player) => player.tileNum <= playerTilesMap[player.name].tileNum);
+        let consumablePlayers = filteredPlayersToMove.filter((player) => player.tileNum > playerTilesMap[player.name].tileNum);
+
+        const res = await Promise.all(consumablePlayers.map((player) => player.consumeProtection('dice-down')));
+        
+        res.forEach((consumed, idx) => {
+            if (!consumed) {
+                playersToMove.push(consumablePlayers[idx]);
+            }
+        });
+
+        console.log(playersToMove);
 
         while (playersToMove.length) {
             if (!isInitialMove) {
-                await sleep(500);
+                await sleep(speedMS ?? 500);
             }
             else {
                 isInitialMove = false;
@@ -190,6 +222,8 @@ export default class Game {
 
             // Check for end game.
             if (Object.keys(tileNumToOccupiedMap).filter((tileNum) => tileNum == 67).length) {
+                await sleep(500);
+                
                 return {
                     gameEnded: true
                 };
@@ -241,11 +275,19 @@ export default class Game {
      * @param {number} numTiles 
      */
 
-    async movePlayerNumTiles(playerName, numTiles) {
+    async movePlayerNumTiles(playerName, numTiles, isFromPlayerRoll, speedMS) { // If isFromPlayerRoll, and player state is updated, it should splice one before
         const currentPlayerTile = this.players[playerName].tileNum;
         const newTileNum = currentPlayerTile + numTiles;
 
-        return await this.movePlayerToTile(playerName, Math.min(Math.max(newTileNum, 1), 67));
+        if (numTiles < 0) { // Consume protection
+            const consumed = await this.players[playerName].consumeProtection('dice-down');
+
+            if (consumed) {
+                return ;
+            }
+        }
+
+        return await this.movePlayerToTile(playerName, Math.min(Math.max(newTileNum, 1), 67), isFromPlayerRoll, speedMS);
     }
 
     /**
@@ -255,8 +297,16 @@ export default class Game {
      * @param {number} tileNum 
      * @returns {boolean} Whether or not the player's state was updated during this move.
      */
-    async movePlayerToTile(playerName, tileNum) {
+    async movePlayerToTile(playerName, tileNum, isFromPlayerRoll, speedMS) { // If isFromPlayerRoll, and player state is updated, it should splice one before updating.
         const playerData = this.players[playerName];
+
+        if (playerData.tileNum > tileNum) { // Consume protection
+            const consumed = await playerData.consumeProtection('dice-down');
+
+            if (consumed) {
+                return ;
+            }
+        }
         
         if (playerData.tileNum === tileNum || playerData.playerState[0]?.isJail) {
             return {};
@@ -268,7 +318,7 @@ export default class Game {
 
         while (playerData.tileNum !== tileNum) {
             if (!isInitialMove) {
-                await sleep(100);
+                await sleep(speedMS ?? 100);
             }
             else {
                 isInitialMove = false;
@@ -299,7 +349,7 @@ export default class Game {
                 let block = false;
 
                 for (const status of tileData.status) {
-                    const res = await Tile.TILE_TRIGGER_MAP[status]([playerData], this.uiEngine, this);
+                    const res = await Tile.TILE_TRIGGER_MAP[status]([playerData], this.uiEngine, this, isFromPlayerRoll);
                     
                     if (res?.block) {
                         block = true;
@@ -492,7 +542,7 @@ export default class Game {
             else {
                 if (tileEffectMap[randomTile].maxOccurrences) {
                     while (tileOccurrenceMap[randomTile] === tileEffectMap[randomTile].maxOccurrences) {
-                        const randomTileNum = getRandomNumber(0, tileNames.length - 1);
+                        const randomTileNum = getRandomNumber(0, tileNames.length);
 
                         randomTile = tileNames[randomTileNum];
                     }
@@ -512,6 +562,8 @@ export default class Game {
             }
         }
 
+        console.log(gameTiles);
+
 
         gameTiles = gameTiles.map(({
             name,
@@ -521,6 +573,7 @@ export default class Game {
             trigger,
             imageURL,
             fullImageURL,
+            whiteBGImageURL,
             animationSpeed,
             effectImageURL,
             fullImageData,
@@ -533,6 +586,7 @@ export default class Game {
             triggeredRollEffectText, 
             imageURL: imageURL ?? `${TILE_IMG_PATH}${slugify(name, { lower: true, strict: true })}.png`,
             fullImageURL: fullImageURL ?? `${TILE_FULL_IMG_PATH}${slugify(name, { lower: true, strict: true })}.webp`, 
+            whiteBGImageURL: whiteBGImageURL ?? `${TILE_IMG_WHITE_BG_PATH}${slugify(name, { lower: true, strict: true })}.png`,
             game, 
             triggerCallback: trigger, 
             coords: Game.getTileCoords(gameBoardEle, gameBoardPathEle, idx + 2), 
@@ -617,15 +671,6 @@ export default class Game {
         window.addEventListener('resize', () => {
             game.handleResize();
         });
-
-        async function loadTick(url) {
-            const res = await fetch(url);
-            const data = await res.arrayBuffer();
-            game.tickBuffer = await Howler.ctx.decodeAudioData(data);
-            console.log(game.tickBuffer);
-        }
-
-        loadTick('/SFX/dice_roll/single-dice-roll-cut.mp3');
 
         return game;
     }

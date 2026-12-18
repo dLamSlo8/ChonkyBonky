@@ -24,6 +24,7 @@ export default class Tile {
         triggeredRollEffectText,
         imageURL,
         fullImageURL,
+        whiteBGImageURL,
         game,
         triggerCallback,
         coords,
@@ -33,7 +34,7 @@ export default class Tile {
         fullImageData, // { aspectRatio: string, padding: CSS string }
         _playersOccupied,
         _status,
-        triggerSound
+        triggerSound,
     }) {
         this.name = name;
         this.num = num;
@@ -41,6 +42,7 @@ export default class Tile {
         this.effectText = effectText;
         this.triggeredRollEffectText = triggeredRollEffectText ?? effectText;
         this.imageURL = imageURL;
+        this.whiteBGImageURL = whiteBGImageURL;
         this.fullImageURL = fullImageURL;
         this.effectImageURL = effectImageURL;
         this.game = game;
@@ -52,6 +54,7 @@ export default class Tile {
         this._playersOccupied = _playersOccupied ?? [];
         this.fullImageData = fullImageData;
         this.triggerSound = triggerSound;
+        this.isRendered = false;
     }
 
     static #STATUS_IMG_MAP = {
@@ -131,7 +134,11 @@ export default class Tile {
 
 
     static TILE_TRIGGER_MAP = { // All triggers should either return an object with block and updatedPlayerState, or just null.
-        bomb: async function(playerArr, uiEngine, game) {
+        bomb: async function(playerArr, uiEngine, game, isFromPlayerRoll) {
+            if (isFromPlayerRoll && playerArr.length === 1) { // splice playerstate
+                playerArr[0].playerState = playerArr[0].playerState.slice(1);
+            }
+            
             return {
                 block: true,
                 updatedPlayerState: true

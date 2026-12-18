@@ -498,10 +498,11 @@ export default class Minigame {
             const buttonStartEle = this.uiEngine.dialogSlotEle.querySelector('.js-minigame__start');
             const minigameContentContainerEle = this.uiEngine.dialogSlotEle.querySelector('.js-modal__content-wrapper');
             const quizTopicSlug = slugify(this.quizTopic, { lower: true, strict: true });
-            const quizQuestions = quizData[quizTopicSlug]
-                .questions.map((question, idx) => ({
+            const quizQuestions = randomizeArr(quizData[quizTopicSlug]
+                .questions).map((question) => ({
                     ...question,
-                    imageURL: question.imageURL ?? `/img/game/quizzes/${quizTopicSlug}/${idx + 1}.png`
+                    imageURL: question.imageURL ?? `/img/game/quizzes/${quizTopicSlug}/${quizData[quizTopicSlug].questions
+                        .findIndex((compareQ) => compareQ.question === question.question && compareQ.answer === question.answer) + 1}.png`
                 }));
 
             buttonStartEle.setAttribute(ENTER_ATTRIBUTE, '');
@@ -562,7 +563,7 @@ export default class Minigame {
                 continueBtnEle.addEventListener('click', () => {
                     if (chosenQuestions.length === Minigame.#MAX_QUIZ_QUESTIONS) {
                         continueBtnEle.removeAttribute(ENTER_ATTRIBUTE);
-                        resolve(chosenQuestions);
+                        resolve(randomizeArr(chosenQuestions));
                     }
                 });
             }, { once: true });
@@ -693,8 +694,8 @@ export default class Minigame {
                             await waitForDOMUpdate();
                             await sleep(300);
 
-                            await this.uiEngine.game.movePlayersNumTiles(playerNumTilesMap);
-                            resolve(null);
+                            const { gameEnded } = await this.uiEngine.game.movePlayersNumTiles(playerNumTilesMap);
+                            resolve(gameEnded);
                             return ;
                         }
 
@@ -775,7 +776,7 @@ export default class Minigame {
             })();
 
             if (minigameResult.rewardWinner === null) { // Already ended game when there was no reward winner.
-                return resolve();
+                return resolve(rewardItem);
             }
 
             const finishBtnEle = this.uiEngine.dialogSlotEle.querySelector('.js-btn__minigame-result');
@@ -810,7 +811,7 @@ export default class Minigame {
                 await waitForDOMUpdate();
                 await sleep(300);
 
-                await this.uiEngine.game.movePlayersNumTiles(playerNumTilesMap);
+                const { gameEnded } = await this.uiEngine.game.movePlayersNumTiles(playerNumTilesMap);
 
                 if (minigameResult.rewardWinner === 2) {
                     await this.uiEngine.game.sendPlayerToJail(oneP.name);
@@ -822,14 +823,14 @@ export default class Minigame {
                     this.uiEngine.game.players[playerName].updatePlayerStateTooltip();
                 }
 
-                resolve();
+                resolve(gameEnded);
             }, { once: true });
         });
     }
 
     async start() {
         if (this.versusType === 0) { // 1v2
-            await this.start1v2();
+            const gameEnded = await this.start1v2();
 
             Wordle.getRandomWord()
                 .then((data) => {
@@ -840,7 +841,7 @@ export default class Minigame {
                 .catch((error) => {
                     this.uiEngine.game.randomWordErrorMessage = typeof error === 'object' ? error.message : error;
                 });
-            return ;
+            return gameEnded;
         }
 
         return new Promise(async (resolve) => {
@@ -1056,7 +1057,7 @@ export default class Minigame {
                     await waitForDOMUpdate();
                     await sleep(300);
 
-                    await this.uiEngine.game.movePlayersNumTiles(playerNumTilesMap);
+                    const { gameEnded } = await this.uiEngine.game.movePlayersNumTiles(playerNumTilesMap);
                     await rewardItem.trigger(winningPlayer, this.uiEngine, this.uiEngine.game);
 
                     for (const playerName of this.uiEngine.game.playerOrder) {
@@ -1073,7 +1074,7 @@ export default class Minigame {
                             this.uiEngine.game.randomWordErrorMessage = typeof error === 'object' ? error.message : error;
                         });
 
-                    resolve();
+                    resolve(gameEnded);
                 }, { once: true });
             }, { once: true });
         })
@@ -1196,7 +1197,7 @@ export default class Minigame {
         this.uiEngine.dialogAPI.hide('hide-manual');
         minigameContentContainerEle.classList.add('select-none');
         // Reset bg that we set in init()
-        this.uiEngine.dialogRootEle.style.setProperty('background', 'none');
+        this.uiEngine.dialogRootEle.style.removeProperty('background');
         document.querySelector('.js-minigame-perma-bg').setAttribute('data-invisible', '');
     }
 
@@ -1221,7 +1222,7 @@ export default class Minigame {
 
         const minigameContentContainerEle = uiEngine.dialogSlotEle.querySelector('.js-modal__content-wrapper');
         const rollOptions = Array.from(uiEngine.dialogSlotEle.querySelectorAll('.js-minigame__roll-option'));
-        const rollResult = 0//getRandomNumber(0, rollOptions.length);
+        const rollResult = getRandomNumber(0, rollOptions.length);
 
         await UIEngine.spin({
             values: rollOptions,

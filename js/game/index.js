@@ -4,6 +4,26 @@ import UIEngine from './classes/ui-engine.js';
 import { htmlErrorWithHeader } from './html-blocks.js';
 import { waitForDOMUpdate } from './util.js';
 
+window.addEventListener('error', async (e) => {
+    const topLevelErrorEle = document.querySelector('.js-top-level-error');
+
+    topLevelErrorEle.innerHTML = htmlErrorWithHeader('A fatal error caused this site to go KABOOM. Please reload the page and restart the game.', typeof e === 'object' ? `${e.stack ?? e.message ?? e.name}` : e);
+    document.querySelector('.js-minigame-perma-bg').setAttribute('data-invisible', '');
+    document.querySelector('[data-a11y-dialog="game-modal"]').style.removeProperty('background');
+    await waitForDOMUpdate();
+    topLevelErrorEle.removeAttribute('data-hidden');
+});
+
+window.addEventListener('unhandledrejection', async (e) => {
+    const topLevelErrorEle = document.querySelector('.js-top-level-error');
+
+    topLevelErrorEle.innerHTML = htmlErrorWithHeader('A fatal error caused this site to go KABOOM. Please reload the page and restart the game.', typeof e.reason === 'object' ? `${e.reason.stack ?? e.reason.message ?? e.reason.name}` : e);
+    document.querySelector('.js-minigame-perma-bg').setAttribute('data-invisible', '');
+    document.querySelector('[data-a11y-dialog="game-modal"]').style.removeProperty('background');
+    await waitForDOMUpdate();
+    topLevelErrorEle.removeAttribute('data-hidden');
+});
+
 (async () => {
 
     const leftArrow = document.querySelector('.js-left');

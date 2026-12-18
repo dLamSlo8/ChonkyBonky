@@ -45,24 +45,24 @@
                 <img src="/img/game/status-effects/Jail.png" alt="Jail">
             </div>
             <div class="c-player js-player" data-name="andy">
-                <div class="c-player__tiles-remaining js-player__tiles-remaining" data-invisible></div>
                 <img class="c-player-img js-player-img" src="/img/game/andy-piece.png" alt="">
+                <div class="c-player-decoration-wrapper js-player-decoration-wrapper"></div>
                 <ul class="c-player__state-wrapper js-player__state-wrapper"></ul>
                 <div class="c-player-img__effect-mask js-player-img__effect-mask"></div>
                 <div class="c-player__tile-consume js-player__tile-consume"></div>
                 <div class="c-visible c-player__protection js-player__protection" data-invisible></div>
             </div>
             <div class="c-player js-player" data-name="david">
-                <div class="c-player__tiles-remaining js-player__tiles-remaining" data-invisible></div>
                 <img class="c-player-img js-player-img" src="/img/game/david-piece.png" alt="">
+                <div class="c-player-decoration-wrapper js-player-decoration-wrapper"></div>
                 <ul class="c-player__state-wrapper js-player__state-wrapper"></ul>
                 <div class="c-player-img__effect-mask js-player-img__effect-mask"></div>
                 <div class="c-player__tile-consume js-player__tile-consume"></div>
                 <div class="c-visible c-player__protection js-player__protection" data-invisible></div>
             </div>
             <div class="c-player js-player" data-name="derek">
-                <div class="c-player__tiles-remaining js-player__tiles-remaining" data-invisible></div>
                 <img class="c-player-img js-player-img" src="/img/game/derek-piece.png" alt="">
+                <div class="c-player-decoration-wrapper js-player-decoration-wrapper"></div>
                 <ul class="c-player__state-wrapper js-player__state-wrapper"></ul>
                 <div class="c-player-img__effect-mask js-player-img__effect-mask"></div>
                 <div class="c-player__tile-consume js-player__tile-consume"></div>
@@ -170,7 +170,8 @@
                         </button>
                         <button class="c-game-details-arrow__right js-right">
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-arrow-right"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
-                    </button>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -201,6 +202,8 @@
                 <div class="c-player-selector js-player-selector-slot" data-hidden>
                     <!-- Insert players here -->
                 </div>
+                <div class="c-number-selector js-number-selector-slot" data-hidden></div>
+                <button class="c-btn c-roll-button js-number-selector-button" data-hidden data-variant="active" data-disabled>Confirm</button>
             </div>
             <div class="c-card-timer-progress js-player-roll-timer-progress" data-invisible>
                 <div class="c-player-roll-timer-progress-inner js-player-roll-timer-progress-inner"></div>

@@ -82,3 +82,7 @@
 .ml-auto {
     margin-left: auto;
 }
+
+.flex-wrap {
+    flex-wrap: wrap;
+}
