@@ -1835,7 +1835,7 @@ input {
         width: 1300px;
     }
 
-    @media (width < 768px) {
+    /* @media (width < 768px) {
         width: 100%;
-    }
+    } */
 }

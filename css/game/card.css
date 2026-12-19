@@ -14,7 +14,7 @@
     box-shadow: var(--shadow-elevation-medium);
 
     @media (orientation: landscape) and (height < 450px) {
-        width: 185px;
+        width: 280px;
     }
 }
 
