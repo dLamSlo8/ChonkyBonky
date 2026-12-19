@@ -1,5 +1,19 @@
+.c-help-wanted-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+
+    @media (width < 768px) {
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+}
 .c-help-wanted__h1 {
     font-size: 5rem;
+
+    @media (width < 768px) {
+        font-size: 3rem;
+    }
 }
 
 .c-help-wanted__ukelele {
@@ -17,6 +31,10 @@
 
 .c-help-wanted-goals__money-title {
     font-size: 2.5rem;
+
+    @media (width < 768px) {
+        font-size: 1.5rem;
+    }
 }
 
 .c-help-wanted-goals__money {
@@ -107,5 +125,12 @@
     & h2 {
         margin-top: 5rem;
         font-size: 2.5rem;
+    }
+}
+
+.page-help-wanted {
+    
+    @media (width <= 1375px) {
+        margin: 8rem 0 12rem 0;
     }
 }

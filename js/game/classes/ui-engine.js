@@ -380,7 +380,7 @@ export default class UIEngine {
             }
             // --- End - postRoll, if any ---
 
-            const { block, updatedPlayerState, gameEnded } = await this.game.movePlayerNumTiles(playerName, rollResult, true, 100);
+            const { block, updatedPlayerState, gameEnded } = await this.game.movePlayerNumTiles(playerName, rollResult, true, 500);
             await this.hidePlayerRoll();
 
             if (gameEnded) {

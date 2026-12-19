@@ -1315,7 +1315,7 @@ export const tileEffectMap = {
     "Minecraft": {
         description: "Creeper? Awww mannn.",
         effectText: "Roll a die from 1-7. If you roll a 1, go back 6 tiles. If you roll a 2, go back 4 tiles. If any other number, you are safe.",
-        triggeredRollEffectText: "If 1, go back 6 tiles.",
+        triggeredRollEffectText: "If 1, go back 6 tiles. If 2, go back 4 tiles.",
         triggerSoundURL: '/SFX/_tile_on_landing/31-minecraft.mp3',
         triggerVolume: 0.15,
         trigger: async function(player, uiEngine, game) {
