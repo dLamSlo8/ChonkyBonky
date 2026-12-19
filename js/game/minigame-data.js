@@ -157,7 +157,7 @@ export default [
 
             for (const wordle of playerWordles) {
                 const result = await wordle.run(true, true, {
-                    durationMS: 90000,
+                    durationMS: 1000000,
                     onComplete: async (resolve) => {
                         if (!wordle.gameEnded) {
                             resolve(await wordle.endGame(false, false, true));
@@ -383,7 +383,7 @@ export default [
             });
 
             const minigameResults = await numberGuesser.run(true, false, {
-                durationMS: 1000000,
+                durationMS: 30000,
                 onComplete: async (resolve) => {
                     if (!numberGuesser.gameEnded) {
                         resolve(await numberGuesser.endGame(false, false, true));

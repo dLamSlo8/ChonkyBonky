@@ -130,7 +130,7 @@ export const htmlModal = ({
     title,
     htmlContent
 }) => `
-    <div class="c-modal">
+    <div class="c-modal js-modal">
         <header class="c-modal__header">
             <h2>${title}</h2>
         </header>
@@ -321,7 +321,7 @@ export const htmlPlayerAnimator = () => `
 `;
 
 export const htmlModalQuiz = (htmlTitleContainer, htmlContent) => `
-    <div class="c-quiz">
+    <div class="c-quiz js-modal">
         <header class="c-quiz__header c-modal__header">
             <span class="c-quiz__tag">Quiz</span>
             ${htmlTitleContainer}
@@ -501,42 +501,48 @@ export const htmlPlayerTileConsume = (url) => `<img class="c-player__tile-to-con
 
 export const htmlWordle = (player, score, withEndEarly) => `
     <div class="c-wordle js-wordle">
-        <div class="c-wordle__status">
-            <img class="c-player-img" src="${player.imageURL}" />
-            <span class="c-pill"><strong>Score:</strong> <span class="js-wordle__score">${score}</span></span>
-            <div class="c-stopwatch ml-auto js-stopwatch" data-invisible></div>
-        </div>
-        <div class="c-wordle-game-board">
-            ${Array(Wordle.MAX_STORED_WORDS).fill(null).map((_, idx) => `
-                <div class="c-wordle-game-board__row js-wordle-game-board__row" data-idx="${idx}">
-                    ${Array(Wordle.WORD_LENGTH).fill(null).map((_, idx) => 
-                        `<div class="c-wordle-game-board__tile js-wordle-game-board__tile" data-idx="${idx}"></div>`
-                    ).join('')}
+        <div class="c-wordle-wrapper">
+            <div class="c-wordle-board-wrapper">
+                <div class="c-wordle__status">
+                    <img class="c-player-img" src="${player.imageURL}" />
+                    <span class="c-pill"><strong>Score:</strong> <span class="js-wordle__score">${score}</span></span>
+                    <div class="c-stopwatch ml-auto js-stopwatch" data-invisible></div>
                 </div>
-            `).join('')}
+                <div class="c-wordle-game-board">
+                    ${Array(Wordle.MAX_STORED_WORDS).fill(null).map((_, idx) => `
+                        <div class="c-wordle-game-board__row js-wordle-game-board__row" data-idx="${idx}">
+                            ${Array(Wordle.WORD_LENGTH).fill(null).map((_, idx) => 
+                                `<div class="c-wordle-game-board__tile js-wordle-game-board__tile" data-idx="${idx}"></div>`
+                            ).join('')}
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+            <div class="c-wordle-keyboard-wrapper">
+                <div class="c-wordle-keyboard">
+                    <div class="c-wordle-keyboard__row">
+                        ${['q','w','e','r','t','y','u','i','o','p'].map((letter) => `
+                            <div class="c-wordle-keyboard__letter js-wordle-keyboard__letter" data-letter="${letter}">${letter}</div>    
+                        `).join('')}
+                    </div>
+                    <div class="c-wordle-keyboard__row">
+                        <div class="c-wordle-keyboard__spacer"></div>
+                        ${['a','s','d','f','g','h','j','k','l'].map((letter) => `
+                            <div class="c-wordle-keyboard__letter js-wordle-keyboard__letter" data-letter="${letter}">${letter}</div>    
+                        `).join('')}
+                        <div class="c-wordle-keyboard__spacer"></div>
+                    </div>
+                    <div class="c-wordle-keyboard__row">
+                        <div class="c-wordle-keyboard__enter js-wordle-keyboard__enter">enter</div>
+                        ${['z','x','c','v','b','n','m'].map((letter) => `
+                            <div class="c-wordle-keyboard__letter js-wordle-keyboard__letter" data-letter="${letter}">${letter}</div>    
+                        `).join('')}
+                        <div class="c-wordle-keyboard__back js-wordle-keyboard__back">back</div>
+                    </div>
+                </div>
+                ${withEndEarly ? `<button class="c-btn js-wordle__end-early" data-variant="active" data-disabled>Forfeit</button>` : ''}
+            </div>
         </div>
-        <div class="c-wordle-keyboard">
-            <div class="c-wordle-keyboard__row">
-                ${['q','w','e','r','t','y','u','i','o','p'].map((letter) => `
-                    <div class="c-wordle-keyboard__letter js-wordle-keyboard__letter" data-letter="${letter}">${letter}</div>    
-                `).join('')}
-            </div>
-            <div class="c-wordle-keyboard__row">
-                <div class="c-wordle-keyboard__spacer"></div>
-                ${['a','s','d','f','g','h','j','k','l'].map((letter) => `
-                    <div class="c-wordle-keyboard__letter js-wordle-keyboard__letter" data-letter="${letter}">${letter}</div>    
-                `).join('')}
-                <div class="c-wordle-keyboard__spacer"></div>
-            </div>
-            <div class="c-wordle-keyboard__row">
-                <div class="c-wordle-keyboard__enter js-wordle-keyboard__enter">enter</div>
-                ${['z','x','c','v','b','n','m'].map((letter) => `
-                    <div class="c-wordle-keyboard__letter js-wordle-keyboard__letter" data-letter="${letter}">${letter}</div>    
-                `).join('')}
-                <div class="c-wordle-keyboard__back js-wordle-keyboard__back">back</div>
-            </div>
-        </div>
-        ${withEndEarly ? `<button class="c-btn js-wordle__end-early" data-variant="active" data-disabled>Forfeit</button>` : ''}
     </div>
 `;
 
@@ -640,32 +646,39 @@ export const htmlNumberGuesserCorrect = (triesLeft) => `
 
 export const htmlNumberGuesser = (player, triesLeft, withEndEarly) => `
     <div class="c-number-guesser js-number-guesser">
-        <div class="flex items-center gap-3">
-            <img class="c-player-img" src="${player.imageURL}" />
-            <div class="c-stopwatch ml-auto js-stopwatch" data-invisible></div>
-        </div>
-        <h3 class="c-modal__content-header">Tries Left: <span class="text-black js-number-guesser__tries-left">${triesLeft}</span></h3>
-        <div class="c-number-guesser__number-wrapper">
-            <div class="c-number-guesser__number-wrapper-inner js-number-guesser__number-wrapper">
-                <div class="c-number-guesser__number-tile js-number-guesser__number-tile"></div>
+
+        
+        <div class="c-number-guesser__content-wrapper">
+            <div class="c-number-guesser__number-section">
+                <div class="flex items-center gap-3 w-max">
+                    <img class="c-player-img" src="${player.imageURL}" />
+                    <div class="c-stopwatch ml-auto js-stopwatch" data-invisible></div>
+                </div>
+                <h3 class="c-modal__content-header">Tries Left: <span class="text-black js-number-guesser__tries-left">${triesLeft}</span></h3>
+                <div class="c-number-guesser__number-wrapper">
+                    <div class="c-number-guesser__number-wrapper-inner js-number-guesser__number-wrapper">
+                        <div class="c-number-guesser__number-tile js-number-guesser__number-tile"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="c-number-guesser__keyboard">
+                <div class="c-number-guesser__keyboard-row">
+                    ${[0, 1, 2, 3, 4].map((number, idx) => `
+                        <div class="c-number-guesser__keyboard-number js-number-guesser__keyboard-number" data-number="${number}"${idx === 0 ? ' data-disabled' : ''}>${number}</div>    
+                    `).join('')}
+                </div>
+                <div class="c-number-guesser__keyboard-row">
+                    ${[5, 6, 7, 8, 9].map((number) => `
+                        <div class="c-number-guesser__keyboard-number js-number-guesser__keyboard-number" data-number="${number}">${number}</div>    
+                    `).join('')}
+                </div>
+                <div class="c-number-guesser__keyboard-row">
+                    <div class="c-number-guesser__keyboard-enter js-number-guesser__keyboard-enter">enter</div>
+                    <div class="c-number-guesser__keyboard-back js-number-guesser__keyboard-back">back</div>
+                </div>
             </div>
         </div>
-        <div class="c-number-guesser__keyboard">
-            <div class="c-number-guesser__keyboard-row">
-                ${[0, 1, 2, 3, 4].map((number, idx) => `
-                    <div class="c-number-guesser__keyboard-number js-number-guesser__keyboard-number" data-number="${number}"${idx === 0 ? ' data-disabled' : ''}>${number}</div>    
-                `).join('')}
-            </div>
-            <div class="c-number-guesser__keyboard-row">
-                ${[5, 6, 7, 8, 9].map((number) => `
-                    <div class="c-number-guesser__keyboard-number js-number-guesser__keyboard-number" data-number="${number}">${number}</div>    
-                `).join('')}
-            </div>
-            <div class="c-number-guesser__keyboard-row">
-                <div class="c-number-guesser__keyboard-enter js-number-guesser__keyboard-enter">enter</div>
-                <div class="c-number-guesser__keyboard-back js-number-guesser__keyboard-back">back</div>
-            </div>
-        </div>
+        
         ${withEndEarly ? `<button class="c-btn js-number-guesser__end-early" data-variant="active" data-disabled>Forfeit</button>` : ''}
     </div>
 `;

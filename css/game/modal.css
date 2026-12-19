@@ -6,8 +6,8 @@
     box-shadow: var(--shadow-elevation-medium);
 
     @media (orientation: landscape) and (height < 450px) {
-        max-width: 800px;
-        max-height: 450px;
+        max-width: 950px;
+        max-height: 470px;
         overflow: auto;
     }
 }

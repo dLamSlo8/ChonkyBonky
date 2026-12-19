@@ -294,6 +294,7 @@ export default class Minigame {
 
     selectWordleWord() {
         return new Promise(async (resolve) => {
+            const modalEle = this.uiEngine.dialogSlotEle.querySelector('.js-modal');
             const buttonStartEle = this.uiEngine.dialogSlotEle.querySelector('.js-minigame__start');
             const minigameContentContainerEle = this.uiEngine.dialogSlotEle.querySelector('.js-modal__content-wrapper');
 
@@ -313,6 +314,7 @@ export default class Minigame {
 
                 await waitForDOMUpdate();
 
+                modalEle.scrollTop = 0;
                 minigameContentContainerEle.removeAttribute('data-invisible');
 
                 let currentWord = '';
@@ -396,6 +398,7 @@ export default class Minigame {
 
     selectNumber() {
         return new Promise(async (resolve) => {
+            const modalEle = this.uiEngine.dialogSlotEle.querySelector('.js-modal');
             const buttonStartEle = this.uiEngine.dialogSlotEle.querySelector('.js-minigame__start');
             const minigameContentContainerEle = this.uiEngine.dialogSlotEle.querySelector('.js-modal__content-wrapper');
 
@@ -409,9 +412,9 @@ export default class Minigame {
                 minigameContentContainerEle.innerHTML = htmlModalContentWithHeader('Type a number between 1 and 99, and press "Enter".', htmlMinigameChooseNumberContent());
 
                 await waitForDOMUpdate();
-
+                
+                modalEle.scrollTop = 0;
                 minigameContentContainerEle.removeAttribute('data-invisible');
-
                 let currentNumber = '';
                 const thisUIEngine = this.uiEngine;
                 const zeroEle = this.uiEngine.dialogSlotEle.querySelector('.js-number-guesser__keyboard-number[data-number="0"]');
@@ -495,6 +498,7 @@ export default class Minigame {
      */
     selectQuizQuestions() {
         return new Promise(async (resolve) => {
+            const modalEle = this.uiEngine.dialogSlotEle.querySelector('.js-modal');
             const buttonStartEle = this.uiEngine.dialogSlotEle.querySelector('.js-minigame__start');
             const minigameContentContainerEle = this.uiEngine.dialogSlotEle.querySelector('.js-modal__content-wrapper');
             const quizTopicSlug = slugify(this.quizTopic, { lower: true, strict: true });
@@ -525,6 +529,7 @@ export default class Minigame {
                     `Choose ${Minigame.#MAX_QUIZ_QUESTIONS - chosenQuestions.length} quiz questions`,
                 htmlMinigameChooseQuizQuestionsContent(quizQuestions));
 
+                modalEle.scrollTop = 0;
                 await waitForDOMUpdate();
 
                 minigameContentContainerEle.removeAttribute('data-invisible');
@@ -662,7 +667,10 @@ export default class Minigame {
             });
 
             await waitForDOMUpdate();
+            
+            const modalEle = this.uiEngine.dialogSlotEle.querySelector('.js-modal');
 
+            modalEle.scrollTop = 0;
             this.uiEngine.dialogAPI.show();
 
             const resultBtnEle = this.uiEngine.dialogSlotEle.querySelector('.js-btn__minigame-result');
@@ -766,6 +774,7 @@ export default class Minigame {
                             money
                         }));
 
+                        modalEle.scrollTop = 0;
                         await waitForDOMUpdate();
 
                         minigameContentContainerEle.removeAttribute('data-invisible');
@@ -829,6 +838,8 @@ export default class Minigame {
     }
 
     async start() {
+        const modalEle = this.uiEngine.dialogSlotEle.querySelector('.js-modal');
+        
         if (this.versusType === 0) { // 1v2
             const gameEnded = await this.start1v2();
 
@@ -857,6 +868,7 @@ export default class Minigame {
                 buttonText: `Start - ${this.uiEngine.game.playerOrder[0]}`,
                 htmlContent: htmlMinigameDescription1v1v1WithPlayerOrder(this.description, this.visualType, this.uiEngine.game.playerOrder.map((playerName) => this.uiEngine.game.players[playerName]))
             }));
+            modalEle.scrollTop = 0;
             minigameContentContainerEle.removeAttribute('data-invisible');
 
             // --- End - Show Minigame Details ---
@@ -945,6 +957,9 @@ export default class Minigame {
                 });
 
                 await waitForDOMUpdate();
+                const modalEle = this.uiEngine.dialogSlotEle.querySelector('.js-modal');
+
+                modalEle.scrollTop = 0;
                 this.uiEngine.dialogAPI.show();
 
                 let minigameResultBtnEle = this.uiEngine.dialogSlotEle.querySelector('.js-btn__minigame-result');
@@ -1216,13 +1231,15 @@ export default class Minigame {
         document.querySelector('.js-minigame-perma-bg').removeAttribute('data-invisible');
         await waitForDOMUpdate();
 
+        const modalEle = document.querySelector('.js-modal');
+        modalEle.scrollTop = 0;
         uiEngine.dialogAPI.show();
 
         await sleep(300);
 
         const minigameContentContainerEle = uiEngine.dialogSlotEle.querySelector('.js-modal__content-wrapper');
         const rollOptions = Array.from(uiEngine.dialogSlotEle.querySelectorAll('.js-minigame__roll-option'));
-        const rollResult = 5//getRandomNumber(0, rollOptions.length);
+        const rollResult = 1//getRandomNumber(0, rollOptions.length);
 
         await UIEngine.spin({
             values: rollOptions,

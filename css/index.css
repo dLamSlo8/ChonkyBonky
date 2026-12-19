@@ -1146,7 +1146,8 @@ input {
 
 .c-player-order-list {
     display: flex;
-    border: 2px solid var(--accent);
+    border: 3px solid var(--accent);
+    background-color: var(--white);
     border-radius: 0.5rem;
     padding: 0.5rem;
     margin-top: 0.5rem;
@@ -1228,16 +1229,25 @@ input {
     display: flex;
     align-items: center;
     gap: 1rem;
-    color: var(--black);
+    color: var(--white);
     padding: 0.75rem;
-    border: 1px solid var(--bg-color);
+    /* border: 1px solid var(--bg-color); */
     border-radius: 0.5rem;
-    transition: border-color 150ms ease-in-out,
+    transition: color 150ms ease-in-out,
+                border-color 150ms ease-in-out,
                 background-color 150ms ease-in-out;
 
+    /* & > span {
+        color: var(--white);
+    } */
+
     &[data-active] {
-        border: 1px solid var(--white);
-        background-color: var(--white);
+        /* border: 1px solid var(--white); */
+        background-color: var(--accent);
+
+        & > span {
+            color: var(--white);
+        }
     }
 }
 
@@ -1640,10 +1650,15 @@ input {
     gap: 0.5rem;
     overflow: hidden;
     transform: translateX(0);
+    white-space: nowrap;
     transition: transform 200ms ease-in-out;
 
     &[data-moved] {
         transform: translateX(100%);
+    }
+
+    @media (orientation: landscape) and (height < 450px) {
+        padding: 1rem 5rem 1rem 1rem;
     }
 }
 
@@ -1658,7 +1673,11 @@ input {
     color:var(--white);
     width: 36px;
     height: 100%;
-    border-radius: 0.25rem;
+    border-radius: 0.25rem 0 0 0.25rem;
+
+    @media (orientation: landscape) and (height < 450px) {
+        width: 68px;
+    }
 }
 
 .c-game-details-arrow__left,
@@ -1833,9 +1852,5 @@ input {
     @media (orientation: landscape) and (height < 450px) {
         max-width: 1300px;
         width: 1300px;
-    }
-
-    @media (width < 768px) and (height < 450px) {
-        width: 100%;
     }
 }

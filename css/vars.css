@@ -27,4 +27,5 @@
     /* touch-action: pan-x pan-y; */
     touch-action: manipulation;
     -ms-touch-action: manipulation; 
+    line-height: 1.3;
 }

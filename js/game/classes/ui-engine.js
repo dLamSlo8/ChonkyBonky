@@ -24,16 +24,21 @@ export default class UIEngine {
         dialog.on('show', () => {
             // window.addEventListener('wheel', handleScrollLock, { passive: false });
             // window.addEventListener('touchmove', handleScrollLock, { passive: false });
-            // html.style.overflowY = 'hidden';
-            // game.handleResize();
+            if (window.matchMedia('(orientation: landscape) and (height < 450px)').matches) {
+                document.documentElement.style.overflowY = 'hidden';
+                game.handleResize();
+            }
         });
 
         dialog.on('hide', (event) => {
             if (event.detail === 'hide-manual') {
                 // window.removeEventListener('wheel', handleScrollLock);
                 // window.removeEventListener('touchmove', handleScrollLock);
-                // html.style.overflowY = '';
-                // game.handleResize();
+                if (window.matchMedia('(orientation: landscape) and (height < 450px)').matches) {
+                    document.documentElement.style.overflowY = '';
+                    game.handleResize();
+                }
+ 
             }
             else {
                 event.preventDefault();
@@ -91,7 +96,7 @@ export default class UIEngine {
                 });
 
                 rollButtonEle.addEventListener('click', async () => {
-                    await this.renderRollDie(rollButtonEle, rollResult);
+                    await thisUIEngine.renderRollDie(rollButtonEle, rollResult);
                     await sleep(1000);
                     // update player order, replace number animator with roll button again, show new player (by recursively calling the function)
                     playerOrderListEle.innerHTML = playerOrder.reduce((acc, val) => `
@@ -1400,7 +1405,10 @@ export default class UIEngine {
                         delay *= 1.1;
                     }
                     tickFn(values[i], i, values);
-
+                    if (window.matchMedia('@media (orientation: landscape) and (height < 450px)').matches && !sounds.diceRoll.playing()) {
+                        sounds.diceRoll.play();
+                    }
+                    
                     return;
                 }
 

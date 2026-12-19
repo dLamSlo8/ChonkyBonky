@@ -6,11 +6,34 @@
     gap: 1.5rem;
 }
 
+.c-number-guesser__content-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    
+    @media (orientation: landscape) and (height < 450px) {
+        flex-direction: row;
+        gap: 6rem;
+    }
+}
+
+.c-number-guesser__number-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+}
+
 .c-number-guesser__number-wrapper {
     display: flex;
     justify-content: center;
     align-items: center;
     height: 250px;
+
+    @media (orientation: landscape) and (height < 450px) {
+        height: 100px;
+    }
 }
 
 .c-number-guesser__number-wrapper-inner {
@@ -30,16 +53,35 @@
     transform: translate(-50%, 0);
     font-size: 1.5rem;
     font-weight: 700;
+
+    @media (orientation: landscape) and (height < 450px) {
+        top: 50%;
+        transform: translate(0, -50%);
+        left: auto;
+    }
 }
 
 .c-number-guesser__higher {
     bottom: calc(100% + 1rem);
     animation: 1.5s ease-in-out slide-up;
+
+    @media (orientation: landscape) and (height < 450px) {
+        left: calc(100% + 0.5rem);    
+        bottom: auto;
+        animation: 1.5s ease-in-out slide-up-mobile;
+    }
+
 }
 
 .c-number-guesser__lower {
     top: calc(100% + 1rem);
     animation: 1.5s ease-in-out slide-down;
+    
+    @media (orientation: landscape) and (height < 450px) {
+        right: calc(100% + 1rem);    
+        top: 50%;
+        animation: 1.5s ease-in-out slide-down-mobile;
+    }
 }
 
 .c-number-guesser__number-tile {
@@ -127,6 +169,13 @@
     }
 }
 
+@keyframes slide-up-mobile {
+    100% {
+        opacity: 0;
+        transform: translate(0, -100%);
+    }
+}
+
 @keyframes slide-down {
     100% {
         opacity: 0;
@@ -134,3 +183,9 @@
     }
 }
 
+@keyframes slide-down-mobile {
+    100% {
+        opacity: 0;
+        transform: translate(0, 100%);
+    }
+}

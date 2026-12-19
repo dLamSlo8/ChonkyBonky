@@ -63,6 +63,7 @@ export default class Quiz {
         return new Promise(async (resolve) => {
             console.log('ending game');
             this.quizStopwatch?.stop();
+            const modalEle = this.uiEngine.dialogSlotEle.querySelector('.js-modal');
             const quizContentContainerEle = this.uiEngine.dialogSlotEle.querySelector('.js-quiz__content');
 
             quizContentContainerEle.setAttribute('data-invisible', '');
@@ -87,6 +88,8 @@ export default class Quiz {
                 heading: `You answered ${this.score} out of ${this.questionArr.length} questions correctly${formattedStopwatchTime && !timeRanOut ? `, with ${formattedStopwatchTime} remaining` : ''}${this.spoilMoney ? `, earning a total of $${this.score * 5}` : ''}. ${resultFlavorText ?? ''}`,
                 effectText: this.scoreTriggers?.[this.score].effectText
             });
+
+            modalEle.scrollTop = 0;
             quizContentContainerEle.removeAttribute('data-invisible');
 
             const quizTitleEle = this.uiEngine.dialogSlotEle.querySelector('.js-quiz__title');
@@ -134,7 +137,10 @@ export default class Quiz {
             const quizNumEle = this.uiEngine.dialogSlotEle.querySelector('.js-quiz-question-num');
             const quizScoreEle = this.uiEngine.dialogSlotEle.querySelector('.js-quiz-score');
             const quizStopwatchEle = this.uiEngine.dialogSlotEle.querySelector('.js-quiz__stopwatch');
+            const modalEle = this.uiEngine.dialogSlotEle.querySelector('.js-modal');
 
+            modalEle.scrollTop = 0;
+            
             if (withStopwatch) {
                 this.quizStopwatch = new Stopwatch({ 
                     timerTextEle: quizStopwatchEle,

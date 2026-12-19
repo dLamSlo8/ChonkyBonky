@@ -4,6 +4,12 @@
     border-radius: 1rem;
     background-color: var(--white);
     box-shadow: var(--shadow-elevation-medium);
+
+    @media (orientation: landscape) and (height < 450px) {
+        max-width: 950px;
+        max-height: 600px;
+        overflow: auto;
+    }
 }
 
 .c-quiz__header {
@@ -103,14 +109,13 @@
 
 .c-quiz__choices {
     display: grid;
-    grid-template-columns: 1fr;
-    grid-template-rows: repeat(4, 1fr);
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
     gap: 1.5rem;
     padding: 1rem;
 
-    @media (width >= 768px) {
-        grid-template-columns: 1fr 1fr;
-        grid-template-rows: 1fr 1fr;
+    @media (orientation: landscape) and (height < 450px) {
+        gap: 1rem;
     }
 }
 
@@ -146,6 +151,10 @@
         color: var(--black);
         background-color: rgba(255, 0, 0, 0.5);
         border-color: #FF0000;
+    }
+
+    @media (orientation: landscape) and (height < 450px) {
+        padding: 1rem 1.5rem;
     }
 }
 

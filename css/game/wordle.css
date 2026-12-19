@@ -11,6 +11,24 @@
         bottom: calc(100% + 3rem);
     }
 }
+.c-wordle-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+
+    @media (orientation: landscape) and (height < 450px) {
+        flex-direction: row;
+        gap: 5rem;
+    }
+}
+
+.c-wordle-board-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+}
 
 .c-wordle__status {
     display: flex;
@@ -19,11 +37,16 @@
 }
 
 .c-wordle-game-board {
-    width: 300px;
-    height: 400px;
+    width: 275px;
+    height: 350px;
     display: grid;
     grid-template-rows: repeat(6, 1fr);
     gap: 0.25rem;
+
+    @media (orientation: landscape) and (height < 450px) {
+        width: 200px;
+        height: 290px;
+    }
 }
 
 .c-wordle-game-board__row {
@@ -69,6 +92,17 @@
         border-color: #b59f3b;
     }
 }
+.c-wordle-keyboard-wrapper {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+
+    @media (orientation: landscape) and (height < 450px) {
+        top: 2rem;
+    }
+}
 
 .c-wordle-keyboard {
     display: flex;
@@ -100,6 +134,11 @@
     padding: 0 0.75rem;
     user-select: none;
     cursor: pointer;
+
+    @media (orientation: landscape) and (height < 450px) {
+        height: 65px;
+        font-size: 1.5rem;
+    }
 
     &[data-incorrect] {
         background-color: var(--black);

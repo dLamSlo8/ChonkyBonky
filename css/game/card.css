@@ -88,9 +88,9 @@
     &[data-push] {
         --translate: translate(-380px, 0px);
 
-        @media (width < 768px) {
+        /* @media (width < 768px) {
             --translate: translate(0px, var(--translate-up));
-        }
+        } */
     }
 
     @media (width < 768px) {

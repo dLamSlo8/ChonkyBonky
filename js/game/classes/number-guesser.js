@@ -102,6 +102,7 @@ export default class NumberGuesser {
             this.stopwatch?.stop();
             this.keydownController.abort();
 
+            const modalEle = this.uiEngine.dialogSlotEle.querySelector('.js-modal');
             const modalContentWrapperEle = this.uiEngine.dialogSlotEle.querySelector('.js-modal__content-wrapper');
             const scoreTrigger = this.getScoreTriggers?.(this);
 
@@ -118,9 +119,10 @@ export default class NumberGuesser {
                 heading: `You ${foundNumber ? 'found' : 'did not find'} the target number${this.spoilNumber ? ` <strong class="text-black">${this.targetNumber}</strong>` : ''}${foundNumber && this.spoilMoney ? ` and consequently earned $${this.money}` : ''}. ${!foundNumber ? (this.checkedNumberStrs.length ? `Your best guess${this.spoilBestGuess ? `, ${this.bestGuess},` : ''} was ${this.score} away, ${this.spoilMoney ? `earning you $${this.money}. ` : ''}` : 'You literally did not try') : ''}${this.checkedNumberStrs.length ? `You did this in ${this.checkedNumberStrs.length} tr${this.checkedNumberStrs.length === 1 ? 'y' : 'ies'}` : ''}${this.stopwatch && !timeRanOut && this.checkedNumberStrs.length ? `, with ${Stopwatch.format(this.stopwatch.elapsedMS, true)} remaining` : ''}. ${this.flavorText}`,
                 effectText: scoreTrigger?.effectText
             }));
-
+            
             await waitForDOMUpdate();
 
+            modalEle.scrollTop = 0;
             modalContentWrapperEle.removeAttribute('data-invisible');
 
             const continueBtnEle = this.uiEngine.dialogSlotEle.querySelector('.js-game-continue');
@@ -271,6 +273,7 @@ export default class NumberGuesser {
             
             await waitForDOMUpdate();
 
+            const modalEle = this.uiEngine.dialogSlotEle.querySelector('.js-modal');
             const stopwatchEle = this.uiEngine.dialogSlotEle.querySelector('.js-stopwatch');
 
             if (withStopwatch) {
@@ -284,7 +287,7 @@ export default class NumberGuesser {
                 stopwatchEle.removeAttribute('data-invisible');
                 this.stopwatch.start();
             }
-
+            modalEle.scrollTop = 0;
             await this.uiEngine.dialogAPI.show();
             
             this.numberWrapperEle = this.uiEngine.dialogSlotEle.querySelector('.js-number-guesser__number-wrapper');

@@ -371,6 +371,7 @@ export default class Wordle {
             this.stopwatch?.stop();
             this.keydownController.abort();
 
+            const modalEle = this.uiEngine.dialogSlotEle.querySelector('.js-modal');
             const modalContentWrapperEle = this.uiEngine.dialogSlotEle.querySelector('.js-modal__content-wrapper');
 
             if (!noDelay) {
@@ -389,6 +390,7 @@ export default class Wordle {
 
             await waitForDOMUpdate();
 
+            modalEle.scrollTop = 0;
             modalContentWrapperEle.removeAttribute('data-invisible');
 
             const continueBtnEle = this.uiEngine.dialogSlotEle.querySelector('.js-game-continue');
@@ -517,7 +519,10 @@ export default class Wordle {
 
             await waitForDOMUpdate();
 
+            const modalEle = this.uiEngine.dialogSlotEle.querySelector('.js-modal');
             const stopwatchEle = this.uiEngine.dialogSlotEle.querySelector('.js-stopwatch');
+
+            modalEle.scrollTop = 0;
 
             if (withStopwatch) {
                 this.stopwatch = new Stopwatch({ 

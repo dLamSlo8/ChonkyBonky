@@ -155,7 +155,7 @@
     padding-bottom: 30px;
 
     @media (orientation: landscape) and (height < 450px) {
-        height: 350px;
+        height: 200px;
     }
 }
 

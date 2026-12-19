@@ -61,15 +61,15 @@ window.addEventListener('unhandledrejection', async (e) => {
                         roundsUntilMinigameEle.textContent = Minigame.ROUND_NUM_PARAMS.start - 1;
 
                         gameDetailsEle.removeAttribute('data-invisible');
-                        // await uiEngine.renderInitialRoll();
+                        await uiEngine.renderInitialRoll();
                         for (const playerName of game.playerOrder) {
                             await game.movePlayerToTile(playerName, 1);
                         }
 
-                        const minigame = await Minigame.init({ uiEngine });
+                        // const minigame = await Minigame.init({ uiEngine });
 
-                        await minigame.start();
-                        // await uiEngine.renderPlayerRoll(true);
+                        // await minigame.start();
+                        await uiEngine.renderPlayerRoll(true);
                         startGameButton.removeAttribute('data-hidden');
                         resolve();
                     }

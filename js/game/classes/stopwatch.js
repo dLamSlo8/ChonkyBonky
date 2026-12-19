@@ -126,7 +126,7 @@ export default class Stopwatch {
     stop() {
         if (this.durationMS) {
             if (this.countdownSongs) {
-                const lastSound = this.countdownSongs[this.countdownSongs.length - 1].sound;
+                const lastSound = this.countdownSongs[this.countdownSongIdx].sound;
                 const lastSoundVolume = lastSound.volume();
 
                 if (!this.songFaded) {
