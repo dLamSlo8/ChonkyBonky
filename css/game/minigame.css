@@ -38,17 +38,10 @@
     display: grid;
     grid-template-rows: repeat(6, auto);
     grid-auto-flow: column;
-
-    & > :not(:nth-child(6n + 1)) {
-        margin-block-start: 1.5rem;
-    }
+    gap: 1.5rem;
 
     @media (orientation: landscape) and (height < 450px) {
         grid-template-rows: repeat(3, auto);
-
-        & > :not(:nth-child(3n + 1)) {
-            margin-block-start: 1.5rem;
-        }
     }
 }
 
