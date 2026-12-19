@@ -17,6 +17,7 @@ export const tileEffectMap = {
             padding: "2rem 2rem 6.5rem 2rem",
             smallPadding: "2rem 2rem 4rem 2rem"
         },
+        triggerSoundURL: '/SFX/_tile_on_landing/43-king-of-the-hill.mp3',
         trigger: async function(player, uiEngine, game) {
             await Promise.all(game.getOtherPlayers(player.name).map((player) => player.addPlayerState([{
                 rollRange: {
@@ -38,6 +39,7 @@ export const tileEffectMap = {
             padding: "2rem",
             smallPadding: "2rem 2rem 1.3rem 2rem"
         },
+        triggerSoundURL: '/SFX/_tile_on_landing/2-umamusume-trivia.mp3',
         trigger: async function(player, uiEngine) {
             const quiz = Quiz.init({
                 topic: 'Umamusume',
@@ -75,6 +77,7 @@ export const tileEffectMap = {
     "Breaking Bad (Trivia)": {
         description: "The cartel is here. Answer their questions or go to jail.",
         effectText: "Answer a Breaking Bad trivia question with a 15-second time limit. If you fail, go to jail. If you pass, earn $5, and move forward 3 tiles.",
+        triggerSoundURL: '/SFX/_tile_on_landing/46-breaking-bad.mp3',
         trigger: async function(player, uiEngine) {
             const quiz = Quiz.init({
                 topic: 'Breaking Bad',
@@ -112,6 +115,7 @@ export const tileEffectMap = {
     "King of the Hill (Trivia)": {
         description: "Bobby has some questions for you. Answer his questions or go to jail.",
         effectText: "Answer a King of the Hill trivia question with a 15-second time limit. If you fail, go to jail. If you pass, earn $5, and move forward 3 tiles.",
+        triggerSoundURL: '/SFX/_tile_on_landing/43-king-of-the-hill.mp3',
         trigger: async function(player, uiEngine) {
             const quiz = Quiz.init({
                 topic: 'King Of The Hill',
@@ -154,6 +158,7 @@ export const tileEffectMap = {
             smallPadding: '2rem',
             smallFontSize: '0.9rem'
         },
+        triggerSoundURL: '/SFX/_tile_on_landing/42-invincible.mp3',
         trigger: async function(player, uiEngine) {
             const quiz = Quiz.init({
                 topic: 'Invincible',
@@ -192,6 +197,7 @@ export const tileEffectMap = {
         description: "You let it rip with Aero Pegasus, and it blows you in either direction based on your luck.",
         effectText: "Moves you either +3 tiles or -3 tiles based on another dice roll.",
         triggeredRollEffectText: 'If 0, move -3 tiles, if 1, move +3 tiles.',
+        triggerSoundURL: '/SFX/_tile_on_landing/3-beyblade.mp3',
         trigger: async function(player, uiEngine) {
             const rollResult = await uiEngine.renderRoll({
                 title: textPlayerRollHeader(player.name),
@@ -217,6 +223,7 @@ export const tileEffectMap = {
     "Big Mac": {
         description: "After eating a Big Mac, you feel sluggish.",
         effectText: "Your next turn’s roll is cut in half (round down if odd.)",
+        triggerSoundURL: '/SFX/_tile_on_landing/4-big-mac.mp3',
         trigger: async function(player, uiEngine, game) {
             await player.addPlayerState([{
                 rollMultiplier: 0.5,
@@ -237,6 +244,7 @@ export const tileEffectMap = {
     "Frieren": {
         description: "ZOLTRAAK",
         effectText: "Choose a player and roll a die. If an even number, that player moves back 1 tile and skips their next turn. If odd, the current player skips their turn.",
+        triggerSoundURL: '/SFX/_tile_on_landing/20-frieren.mp3',
         trigger: async function(player, uiEngine, game) {
             const playerSelect = await uiEngine.renderPlayerSelect({
                 playerName: player.name,
@@ -422,6 +430,7 @@ export const tileEffectMap = {
         description: 'You are forced to chug a venti Starbucks dark roast coffee. You vomit and collapse.',
         effectText: 'Mark the current tile as vomit. Whoever steps on it next (even if they have more tiles to move past), they are forced to stop to clean it up. Skip your next turn to recover.',
         triggerSoundURL: '/SFX/vomit/vomit.mp3',
+        triggerSoundURL: '/SFX/_tile_on_landing/8-starbucks.mp3',
         trigger: async function(player, uiEngine, game) {
             const currentTile = game.getPlayerTile(player.name);
             const newStatus = new Set(currentTile.status);
@@ -481,6 +490,7 @@ export const tileEffectMap = {
     "Invincible - THINK MARK": {
         description: "Omni-Man has a polite conversation with Mark after taking a train ride.",
         effectText: "Find the nearest player at most 8 tiles away from you. Fly to them, and drag them 4 tiles forwards, and skip their next turn.",
+        triggerSoundURL: '/SFX/_tile_on_landing/76-invincible-think-mark.mp3',
         trigger: async function(player, uiEngine, game) {
             const closestPlayer = game.getClosestPlayer(player, 8, 100);
 
@@ -528,6 +538,7 @@ export const tileEffectMap = {
     "SIX SEVEN": {
         description: "676767676767",
         effectText: "On your next turn, you can only roll 6 or 7.",
+        triggerSoundURL: '/SFX/_tile_on_landing/67-67.mp3',
         trigger: async function(player, uiEngine, game) {
             await player.addPlayerState([
                 {
@@ -575,6 +586,7 @@ export const tileEffectMap = {
             padding: "2rem 1.5rem 5rem 2.5rem",
             smallPadding: "2rem 1.5rem 2.5rem 2.5rem"
         },
+        triggerSoundURL: '/SFX/_tile_on_landing/9-pokemon.mp3',
         trigger: async function(player, uiEngine) {
             const rollResult = await uiEngine.renderRoll({
                 title: textPlayerRollHeader(player.name),
@@ -709,6 +721,7 @@ export const tileEffectMap = {
             padding: "2rem 2rem 6rem 2rem",
             smallPadding: "2rem 2rem 3rem 2rem"
         },
+        triggerSoundURL: '/SFX/_tile_on_landing/65-alarm-clock.mp3',
         trigger: async function(player, uiEngine, game) {
             await player.addPlayerState([
                 {
@@ -801,6 +814,7 @@ export const tileEffectMap = {
     "Better Call Saul - Kim Sexler": {
         description: "A photo of Kim Sexler’s feet appears in front of you, re-igniting the running spirit in you.",
         effectText: "Move forward 2 tiles. Your next turn’s roll range increases by 2.",
+        triggerSoundURL: '/SFX/_tile_on_landing/24-better-call-saul.mp3',
         trigger: async function(player, uiEngine, game) {
             const { gameEnded } = await game.movePlayerNumTiles(player.name, 2);
 
@@ -826,6 +840,7 @@ export const tileEffectMap = {
             padding: "2rem 2rem 6rem 2.5rem",
             smallPadding: "2rem 2rem 3rem 2rem"
         },
+        triggerSoundURL: '/SFX/_tile_on_landing/39-hotdog.mp3',
         trigger: async function(player, uiEngine, game) {
             const newState = {
                 rollFn: {
@@ -863,6 +878,7 @@ export const tileEffectMap = {
             padding: "2rem 2rem 6rem 2.5rem",
             smallPadding: "2rem 2rem 4rem 2.5rem"
         },
+        triggerSoundURL: '/SFX/_tile_on_landing/37-instagram.mp3',
         trigger: async function(player, uiEngine, game) {
             await player.addPlayerState([
                 {
@@ -945,6 +961,7 @@ export const tileEffectMap = {
         fullImageData: {
             smallPadding: "2rem"
         },
+        triggerSoundURL: '/SFX/_tile_on_landing/5-ching-ping-cheung.mp3',
         trigger: async function(player, uiEngine, game) {
             const closestPlayer = game.getClosestPlayer(player, 5);
             console.log(closestPlayer);
@@ -979,6 +996,7 @@ export const tileEffectMap = {
     "King of the Hill - Hank Hill": {
         description: "Hank Hill uses propane to give you a momentum boost.",
         effectText: "Move forward 2 tiles. Add 2 to your next roll.",
+        triggerSoundURL: '/SFX/_tile_on_landing/6-hank-hill.mp3',
         trigger: async function(player, uiEngine, game) {
             const { gameEnded } = await game.movePlayerNumTiles(player.name, 2);
 
@@ -997,6 +1015,7 @@ export const tileEffectMap = {
     "Umamusume - Gold Ship": {
         description: "Like Gold Ship, go immediately into retirement after having run no races in the show.",
         effectText: "Skip your next turn.",
+        triggerSoundURL: '/SFX/_tile_on_landing/7-gold-ship.mp3',
         trigger: async function(player, uiEngine, game) {
             await player.addPlayerState([
                 {
@@ -1065,6 +1084,7 @@ export const tileEffectMap = {
     "Winner Winner Chicken Dinner": {
         description: "LETS GO GAMBLING. You found a scratched lottery ticket on floor and won $5.",
         effectText: "Add $5 to winnings.",
+        triggerSoundURL: '/SFX/_tile_on_landing/10-winner-winner.mp3',
         trigger: async function(player, uiEngine, game) {
             game.moneyRaised += 5;
         }
@@ -1072,6 +1092,7 @@ export const tileEffectMap = {
     "ROBLOX": {
         description: "Andy and Derek fornicate in Roblox. David is stunned.",
         effectText: "Andy and Derek move to the same tile (whoever is further ahead). David skips his turn.",
+        triggerSoundURL: '/SFX/_tile_on_landing/11-roblox.mp3',
         trigger: async function(player, uiEngine, game) {
             const andy = game.players['Andy'];
             const derek = game.players['Derek'];
@@ -1092,6 +1113,7 @@ export const tileEffectMap = {
     "Catan (Andy Cheating)": {
         description: "He’s a hackerrrrrr.",
         effectText: "Reveal the next 3 tiles. Choose to move forward 1 - 3 tiles.",
+        triggerSoundURL: '/SFX/_tile_on_landing/18-catan.mp3',
         trigger: async function(player, uiEngine, game) {
             await uiEngine.renderCards(player.tileNum, 3);
 
@@ -1125,6 +1147,7 @@ export const tileEffectMap = {
     "Andy House Service": {
         description: "These workers keep messing up our order.",
         effectText: "Reduce winnings by $10. Skip your next turn.",
+        triggerSoundURL: '/SFX/_tile_on_landing/19-house-service.mp3',
         trigger: async function(player, uiEngine, game) {
             game.moneyRaised -= 10;
 
@@ -1153,6 +1176,7 @@ export const tileEffectMap = {
     "Better Call Saul - Lalo Salamanca": {
         description: "Lalo shoots you in the head. You are stunned and confused, but live (unlike Howard lol rip bro.)",
         effectText: "Skip your next turn. The following turn, your roll moves you backwards instead of forwards.",
+        triggerSoundURL: '/SFX/_tile_on_landing/24-better-call-saul.mp3',
         trigger: async function(player, uiEngine, game) {
             await player.addPlayerState([
                 {
@@ -1218,6 +1242,7 @@ export const tileEffectMap = {
     "Church": {
         description: "It’s church time. Time to spend all our time and money there.",
         effectText: "Skip your next turn, and winnings are reduced by $10.",
+        triggerSoundURL: '/SFX/_tile_on_landing/29-church.mp3',
         trigger: async function(player, uiEngine, game) {
             game.moneyRaised -= 10;
             await player.addPlayerState([
@@ -1260,6 +1285,7 @@ export const tileEffectMap = {
         description: "Creeper? Awww mannn.",
         effectText: "Roll a die from 1-7. If you roll a 1, go back 6 tiles. If you roll a 2, go back 4 tiles. If any other number, you are safe.",
         triggeredRollEffectText: "If 1, go back 6 tiles.",
+        triggerSoundURL: '/SFX/_tile_on_landing/31-minecraft.mp3',
         trigger: async function(player, uiEngine, game) {
             const rollResult = await uiEngine.renderRoll({
                 title: textPlayerRollHeader(player.name),
@@ -1284,6 +1310,7 @@ export const tileEffectMap = {
     "Overwatch": {
         description: "I'm already Tracer.",
         effectText: "Move forward 3 tiles.",
+        triggerSoundURL: '/SFX/_tile_on_landing/32-overwatch.mp3',
         trigger: async function(player, uiEngine, game) {
             const { gameEnded } = await game.movePlayerNumTiles(player.name, 3);
 
@@ -1320,6 +1347,7 @@ export const tileEffectMap = {
     "Discord": {
         description: "Umaumaumauma Friday this Friday?",
         effectText: "Each player, in tile order, chooses to move -1, 0, or 1 spaces (except the person who landed on this, moving only -1 or 1), triggering the tile they land on.",
+        triggerSoundURL: '/SFX/_tile_on_landing/34-discord.mp3',
         trigger: async function(player, uiEngine, game) {
             let allPlayers = game.getAllPlayers();
 
@@ -1361,6 +1389,7 @@ export const tileEffectMap = {
     "Dongol Trumpet": {
         description: "We're gunna BUILD A WALL.",
         effectText: "All other players subtract 3 from their next roll.",
+        triggerSoundURL: '/SFX/_tile_on_landing/36-dongol-trumpet.mp3',
         trigger: async function(player, uiEngine, game) {
             const otherPlayers = game.getOtherPlayers();
 
@@ -1376,6 +1405,7 @@ export const tileEffectMap = {
         description: "HOT DOG HOT DOG HOT DIGGITY DOG",
         effectText: "You have fun jigging to the song. Move forward 1, 3, or 5 tiles depending on a dice roll.",
         triggeredRollEffectText: "If 1 or 4, move 1. If 2 or 5, move 3. If 3 or 6, move 5.",
+        triggerSoundURL: '/SFX/_tile_on_landing/39-hotdog.mp3',
         trigger: async function(player, uiEngine, game) {
             const rollResult = await uiEngine.renderRoll({
                 title: textPlayerRollHeader(player.name),
@@ -1494,6 +1524,7 @@ export const tileEffectMap = {
     "Invincible - Thragg Slap": {
         description: "Bitchslap the nearest player, like how Thragg manhandled Mark.",
         effectText: "Send the closest player to you back 6 tiles. The recoil from your slap also sends you back 2 tiles.",
+        triggerSoundURL: '/SFX/_tile_on_landing/48-invincible-thragg.mp3',
         trigger: async function(player, uiEngine, game) {
             const closestPlayer = game.getClosestPlayer(player, 6);
             const playerTileMap = {
@@ -1507,6 +1538,7 @@ export const tileEffectMap = {
     "Dunkey": {
         description: "Dunkeyyyy, is that you?",
         effectText: "Move forward 2 tiles, but skip your next turn.",
+        triggerSoundURL: '/SFX/_tile_on_landing/50-dunkey.mp3',
         trigger: async function(player, uiEngine, game) {
             const { gameEnded } = await game.movePlayerNumTiles(player.name, 2);
 
@@ -1524,6 +1556,7 @@ export const tileEffectMap = {
     "Invincible - Atom Eve Mom's Cream Cheese and Olive Sandwich": {
         description: "You take a bite out of the cream cheese and olive sandwich, and retreat back to the nearest restroom to take a dump.",
         effectText: "Move backward 3 tiles. Skip your next turn.",
+        triggerSoundURL: '/SFX/_tile_on_landing/42-invincible.mp3',
         trigger: async function(player, uiEngine, game) {
             await game.movePlayerNumTiles(player.name, 3);
             await player.addPlayerState([
@@ -1536,6 +1569,7 @@ export const tileEffectMap = {
     "King of the Hill - Luanne Platter": {
         description: "Pay respects to Luanne Platter’s original VA. RIP.",
         effectText: "Skip your next turn. Drop tears on the current tile. If someone steps on it, move them backwards 1 tile and skip their next turn.",
+        triggerSoundURL: '/SFX/_tile_on_landing/43-king-of-the-hill.mp3',
         trigger: async function(player, uiEngine, game) {
             const currentTile = game.getPlayerTile(player.name);
             const newStatus = new Set(currentTile.status);
@@ -1554,6 +1588,7 @@ export const tileEffectMap = {
         description: "Summon Dio’s stand “The World” to stop time for other players.",
         effectText: "Roll a dice between 1 and 3. Whatever you roll is how many turns every other player skips.",
         triggeredRollEffectText: "Whatever you roll is how many turns every other player skips.",
+        triggerSoundURL: '/SFX/_tile_on_landing/54-dio-the-world.mp3',
         trigger: async function(player, uiEngine, game) {
             const otherPlayers =  game.getOtherPlayers(player.name);
             const rollResult = await uiEngine.renderRoll({
@@ -1576,6 +1611,7 @@ export const tileEffectMap = {
     "David's Nestle Creamer Frieren Attack": {
         description: "David blasts all other players with his Nestle Creamer attack. CREAMPIED!!",
         effectText: "Every player that is not David moves back 3 tiles.",
+        triggerSoundURL: '/SFX/_tile_on_landing/20-frieren.mp3',
         trigger: async function(player, uiEngine, game) {
             const otherPlayers = game.getOtherPlayers('David');
             const playerTileMap = {};
@@ -1601,6 +1637,7 @@ export const tileEffectMap = {
         description: "“Look Mr.Le, I’m Kinger.”",
         effectText: "Roll for your next turn's direction. If 1, 2, or 3, go backwards, if 4, 5, or 6, go forwards.",
         triggeredRollEffectText: "If 1, 2, or 3, next turn's roll is backwards, if 4, 5, or 6, next turn's roll is forwards.",
+        triggerSoundURL: '/SFX/_tile_on_landing/59-tadc.mp3',
         trigger: async function(player, uiEngine, game) {
             const rollResult = await uiEngine.renderRoll({
                 title: textPlayerRollHeader(player.name),
@@ -1624,6 +1661,7 @@ export const tileEffectMap = {
     "Age Revealer": {
         description: "Aren’t you like 67, Andy?",
         effectText: "Andy picks a number between 1 and 10. The other players, together, pick a number in the same range. If they get the number, they move forward 2 tiles. If not, they move back 2 tiles.",
+        triggerSoundURL: '/SFX/_tile_on_landing/64-age-revealer.mp3',
         trigger: async function(player, uiEngine, game) {
             const andyNumber = await uiEngine.renderNumberSelect({
                 title: "Andy's Selection",
@@ -1664,6 +1702,7 @@ export const tileEffectMap = {
     "Obsession": {
             description: "Bear did nothing wrong. He was the victim!!!",
             effectText: "Choose a player. The player is now obsessed with you. They move to you (even if they're in jail or have protection), and gives up their autonomy for 2 turns (they skip their own turns, and follow you instead.) This ends if the player goes to jail (obsessed player goes with.)",
+            triggerSoundURL: '/SFX/_tile_on_landing/69-obsession.mp3',
             trigger: async function(player, uiEngine, game) {
                 if (player.specialTileEffects.obsessed || player.specialTileEffects.obsessedWith) {
                     return ;
@@ -1699,7 +1738,6 @@ export const tileEffectMap = {
                     }
                 }
             }
-
     },
     "Jojo - Father Pucci": {
         description: "Reset the universe. For DIO!!!!",
@@ -1743,6 +1781,7 @@ export const tileEffectMap = {
         }
     }
 };
+
 
 export default [
     "Gucci",
