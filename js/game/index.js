@@ -84,9 +84,9 @@ window.addEventListener('unhandledrejection', async (e) => {
                     }
                 }, { once: true });
 
-                document.querySelector('.js-reveal-tiles').addEventListener('click', async () => {
-                    await Promise.all(game.tiles.map((tile) => uiEngine.renderTileOnBoard(tile)));
-                }, { once: true });
+                // document.querySelector('.js-reveal-tiles').addEventListener('click', async () => {
+                //     await Promise.all(game.tiles.map((tile) => uiEngine.renderTileOnBoard(tile)));
+                // }, { once: true });
 
                 document.querySelector('.js-rules').addEventListener('click', async () => {
                     uiEngine.dialogSlotEle.innerHTML = htmlModal({
