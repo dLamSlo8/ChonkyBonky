@@ -1419,7 +1419,7 @@ export default class UIEngine {
                         delay *= 1.1;
                     }
                     tickFn(values[i], i, values);
-                    if (window.matchMedia('@media (orientation: landscape) and (height < 450px)').matches && !sounds.diceRoll.playing()) {
+                    if (window.matchMedia('@media (orientation: landscape) and (height < 450px)').matches) {
                         sounds.diceRoll.play();
                     }
                     
