@@ -63,7 +63,7 @@ window.addEventListener('unhandledrejection', async (e) => {
                         roundsUntilMinigameEle.textContent = Minigame.ROUND_NUM_PARAMS.start - 1;
 
                         gameDetailsEle.removeAttribute('data-invisible');
-                        // await uiEngine.renderInitialRoll();
+                        await uiEngine.renderInitialRoll();
                         for (const playerName of game.playerOrder) {
                             await game.movePlayerToTile(playerName, 1);
                         }
