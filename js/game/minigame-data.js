@@ -383,7 +383,7 @@ export default [
             });
 
             const minigameResults = await numberGuesser.run(true, false, {
-                durationMS: 30000,
+                durationMS: 1000000,
                 onComplete: async (resolve) => {
                     if (!numberGuesser.gameEnded) {
                         resolve(await numberGuesser.endGame(false, false, true));
