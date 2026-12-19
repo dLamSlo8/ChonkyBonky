@@ -1421,6 +1421,9 @@ export default class UIEngine {
                     tickFn(values[i], i, values);
                     if (window.matchMedia('@media (orientation: landscape) and (height < 450px)').matches) {
                         sounds.diceRoll.play();
+                        setTimeout(() => {
+                            sounds.diceRoll.play();
+                        }, 100);
                     }
                     
                     return;
