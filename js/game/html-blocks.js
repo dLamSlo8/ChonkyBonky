@@ -397,10 +397,11 @@ export const htmlBasePlayerRoll = `
     <div class="c-player-roll__content js-player-roll__content flex flex-col justify-center items-center p-2 flex-1">
         <div class="c-player-roll__description text-black mb-3 js-player-roll__trigger-effect"></div>
         <button class="c-btn c-roll-button js-roll-button" data-variant="active">Roll</button>
+        <!-- 
         <div class="js-roll-TEST-wrapper flex items-center space-x-3 p-3">
             <input class="js-roll-TEST" type="number" placeholder="Enter roll" style="width: 100px;">
             <button class="c-btn js-roll-btn-TEST" data-variant="active">Roll TEST</button>
-        </div>
+        </div> -->
         <div class="c-number-animator js-number-animator" data-hidden><span class="c-number-animator__number js-number-animator__number"></span></div>
         <div class="c-player-selector js-player-selector-slot" data-hidden>
         </div>
@@ -714,6 +715,23 @@ export const htmlPlayerDecorations = (decorations) => `
     ${decorations.map(({ imgURL, size, top, left }) => `
         <img class="c-player-decoration" src="${imgURL}" style="${size ? `--size: ${size};` : ''}${top ? `--top: ${top};` : ''}${left ? `--left: ${left};` : ''}" />
     `).join('')}
+`;
+
+export const htmlRules = () => `
+    <ul class="c-rules c-minigame__description">
+        ${[
+            "This is a 3-player game. Every player can choose whether they want to play as Andy (red), David (green), or Derek (blue.) Bot mode is coming soon, if you want to play single-player. Online mode possibly in the future.",
+            "The goal of the game is to be the first person to reach the tile labelled \"Finish\".",
+            "Players will take turns rolling a die whose values are 1-7, and 67.  This moves them forward on the board that many tiles. There is a very low chance of hitting 67 and possibly insta-winning the game.",
+            "Every tile any player passes, will add $1 to the total winnings for the game. If you move backwards, it will decrease by $1. There are tiles in the game that can also affect yourself total winnings, as well as minigames.",
+            "When players land on a tile after a roll, a unique effect will apply, that will typically affect yourself or other players. There are roughly 80 unique tiles to discover.",
+            "Every 3 rounds of turns, there will be a random minigame: quiz, wordle, of number guess. They will be played either 1v1v1 or 1v2. Minigame rules will display when it starts.",
+            "Certain tiles and scenarios will put you in jail. You are in jail for 3 turns, but are able to roll a die each of those turns, and if you hit a 6,7 or 67, you get out of jail. Other than that, there is 1 tile in the game that can break you out of jail."
+        ].map((rule) => `
+            <li class="c-rule">${rule}</li>
+        `).join('')}
+    </ul>
+    <button class="c-btn js-rules-close" data-variant="active" data-enter-target>Close</button>
 `;
 
 export const textPlayerRollHeader = (playerName) => `${playerName}'s turn`;

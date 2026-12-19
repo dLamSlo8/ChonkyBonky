@@ -1,5 +1,5 @@
 import tileData, { tileEffectMap } from '../tile-data.js';
-import { sleep, tileLengthArr, PLAYER_NAMES, TURNS_IN_JAIL, PLAYER_MOVEMENT_TRANSITION_MS, NUM_TILES, TILE_IMG_PATH, TILE_FULL_IMG_PATH, ROLL_CHANCE_67, getRandomNumber, getResolveMS, TILE_IMG_WHITE_BG_PATH, SOUND_CONSTANTS } from '../util.js';
+import { sleep, tileLengthArr, PLAYER_NAMES, TURNS_IN_JAIL, PLAYER_MOVEMENT_TRANSITION_MS, NUM_TILES, TILE_IMG_PATH, TILE_FULL_IMG_PATH, ROLL_CHANCE_67, getRandomNumber, getResolveMS, TILE_IMG_WHITE_BG_PATH, SOUND_CONSTANTS, randomizeArr } from '../util.js';
 import Tile from './tile.js';
 import Player from './player.js';
 import UIEngine from './ui-engine.js';
@@ -567,12 +567,31 @@ export default class Game {
         // Initialize tiles
         const tileNames = Object.keys(tileEffectMap);
         const tileOccurrenceMap = {};
-        let gameTiles = [...tileData.map((tileName) => ({
-            ...tileEffectMap[tileName],
-            name: tileName
-        }))];
+        let minOccurrenceArr = [];
 
-        for (let tileNum = 0; tileNum < NUM_TILES - tileData.length; tileNum++) {
+        for (const tileName of tileNames) {
+            const tile = tileEffectMap[tileName];
+
+            if (tile.minOccurrences) {
+                for (let i = 0; i < tile.minOccurrences; i++) {
+                    minOccurrenceArr.push({
+                        ...tileEffectMap[tileName],
+                        name: tileName
+                    });
+
+                    tileOccurrenceMap[tileName] = tileOccurrenceMap[tileName] ? tileOccurrenceMap[tileName] + 1 : 1;
+                }
+            }
+        }
+
+        // let gameTiles = [...tileData.map((tileName) => ({
+        //     ...tileEffectMap[tileName],
+        //     name: tileName
+        // }))];
+        let gameTiles = [...minOccurrenceArr];
+        let oldGameTiles = [...gameTiles];
+
+        for (let tileNum = 0; tileNum < NUM_TILES - oldGameTiles.length; tileNum++) {
             const randomTileNum = getRandomNumber(0, tileNames.length);
             let randomTile = tileNames[randomTileNum];
             let tile = {
@@ -585,29 +604,33 @@ export default class Game {
                 gameTiles.push(tile);
             }
             else {
-                if (tileEffectMap[randomTile].maxOccurrences) {
-                    while (tileOccurrenceMap[randomTile] === tileEffectMap[randomTile].maxOccurrences) {
-                        const randomTileNum = getRandomNumber(0, tileNames.length);
+                while (tileOccurrenceMap[randomTile] >= (tileEffectMap[randomTile].maxOccurrences ?? 1)) {
+                    const randomTileNum = getRandomNumber(0, tileNames.length);
 
-                        randomTile = tileNames[randomTileNum];
+                    randomTile = tileNames[randomTileNum];
+
+                    if (!tileOccurrenceMap[randomTile]) {
+                        break;
                     }
+                }
 
-                    tile = {
-                        ...tileEffectMap[randomTile],
-                        name: randomTile
-                    };
+                tile = {
+                    ...tileEffectMap[randomTile],
+                    name: randomTile
+                };
 
-                    tileOccurrenceMap[randomTile]++;
-                    gameTiles.push(tile);
+                if (!tileOccurrenceMap[randomTile]) {
+                    tileOccurrenceMap[randomTile] = 1;
                 }
                 else {
                     tileOccurrenceMap[randomTile]++;
-                    gameTiles.push(tile);
                 }
+                gameTiles.push(tile);
             }
         }
 
         console.log(gameTiles);
+        gameTiles = randomizeArr(gameTiles);
 
 
         gameTiles = gameTiles.map(({
@@ -622,7 +645,8 @@ export default class Game {
             animationSpeed,
             effectImageURL,
             fullImageData,
-            triggerSoundURL
+            triggerSoundURL,
+            triggerVolume
         }, idx) => new Tile({
             name, 
             num: idx + 2, 
@@ -645,8 +669,10 @@ export default class Game {
             effectImageURL, 
             fullImageData,
             triggerSound: new Howl({
-                src: [triggerSoundURL]
-            })
+                src: [triggerSoundURL],
+                volume: triggerVolume ?? 1
+            }),
+            triggerVolume
         }));
 
         // --- Start - Add start and finish tiles ---

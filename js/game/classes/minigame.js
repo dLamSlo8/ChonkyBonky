@@ -1,3 +1,4 @@
+import { playSound, sounds } from "../audio.js";
 import { htmlMinigameDescription1v1v1Content, htmlMinigameQuizRollContent, htmlMinigameRollContent, htmlMinigame1v1v1ResultsContent, htmlModalContent, htmlModalContentWithHeader, htmlPlayerAnimator, htmlModal, htmlMinigameRollRewardsContent, htmlMinigameDescription1v2Content, htmlMinigameChooseQuizQuestionsContent, htmlMinigame1v2ResultsContent, htmlMinigameDescription1v1v1WithPlayerOrder, htmlMinigameChooseWordContent, htmlMinigameChooseNumberContent } from "../html-blocks.js";
 import minigameData from "../minigame-data.js";
 import quizData, { allQuizTopics } from "../quiz-data/index.js";
@@ -52,8 +53,8 @@ export default class Minigame {
     static #MAX_QUIZ_QUESTIONS = 3;
     
     static ROUND_NUM_PARAMS = {
-        start: 2,
-        interval: 2
+        start: 4,
+        interval: 3
     };
 
     static #get1v2NumberGuesserEffect(score) {
@@ -300,6 +301,7 @@ export default class Minigame {
 
             buttonStartEle.setAttribute(ENTER_ATTRIBUTE, '');
             buttonStartEle.addEventListener('click', async () => {
+                await playSound('buttonClick');
                 buttonStartEle.removeAttribute(ENTER_ATTRIBUTE);
                 minigameContentContainerEle.setAttribute('data-invisible', '');
 
@@ -344,6 +346,8 @@ export default class Minigame {
                 function handleKeydown(e) {
                     if (e.repeat) return;
 
+                    sounds.keypress.volume(0.8).play();
+
                     const { key } = e;
 
                     if (key === 'Enter') {
@@ -376,10 +380,12 @@ export default class Minigame {
                 const enterBtn = this.uiEngine.dialogSlotEle.querySelector('.js-wordle-keyboard__enter');
 
                 backBtn.addEventListener('click', async () => {
+                    await playSound('buttonClick');
                     handleKeypress('Backspace');
                 });
 
                 enterBtn.addEventListener('click', async () => {
+                    await playSound('buttonClick');
                     if (validateWord()) {
                         resolve(currentWord);
                         document.removeEventListener('keydown', handleKeydown);
@@ -404,6 +410,7 @@ export default class Minigame {
 
             buttonStartEle.setAttribute(ENTER_ATTRIBUTE, '');
             buttonStartEle.addEventListener('click', async () => {
+                await playSound('buttonClick');
                 buttonStartEle.removeAttribute(ENTER_ATTRIBUTE);
                 minigameContentContainerEle.setAttribute('data-invisible', '');
 
@@ -437,9 +444,11 @@ export default class Minigame {
                     }
                 }
 
-                function handleKeydown(e) {
+                async function handleKeydown(e) {
                     if (e.repeat) return;
-
+                    
+                    sounds.keypress.volume(0.8).play();
+                    
                     const { key } = e;
 
                     if (key === 'Enter') {
@@ -464,6 +473,7 @@ export default class Minigame {
 
                 this.uiEngine.dialogSlotEle.querySelectorAll('.js-number-guesser__keyboard-number').forEach((ele) => {
                     ele.addEventListener('click', async () => {
+                        await playSound('buttonClick');
                         handleKeypress(ele.getAttribute('data-number'));
                     })
                 })
@@ -472,10 +482,14 @@ export default class Minigame {
                 const enterBtn = this.uiEngine.dialogSlotEle.querySelector('.js-number-guesser__keyboard-enter');
 
                 backBtn.addEventListener('click', async () => {
+                    await playSound('buttonClick');
+
                     handleKeypress('Backspace');
                 });
 
                 enterBtn.addEventListener('click', async () => {
+                    await playSound('buttonClick');
+
                     if (currentNumber.length) {
                         resolve(currentNumber);
                         document.removeEventListener('keydown', handleKeydown);
@@ -539,7 +553,9 @@ export default class Minigame {
                 const continueBtnEle = this.uiEngine.dialogSlotEle.querySelector('.js-btn__continue');
                 
                 questionArr.forEach((ele) => {
-                    ele.addEventListener('click', () => {
+                    ele.addEventListener('click', async () => {
+                        await playSound('buttonClick');
+
                         if (chosenQuestions.length < Minigame.#MAX_QUIZ_QUESTIONS || ele.hasAttribute('data-selected')) {
                             const questionIdx = parseInt(ele.getAttribute('data-idx'));
                             
@@ -565,8 +581,10 @@ export default class Minigame {
                 });
 
                 continueBtnEle.setAttribute(ENTER_ATTRIBUTE, '');
-                continueBtnEle.addEventListener('click', () => {
+                continueBtnEle.addEventListener('click', async () => {
                     if (chosenQuestions.length === Minigame.#MAX_QUIZ_QUESTIONS) {
+                        await playSound('buttonClick');
+
                         continueBtnEle.removeAttribute(ENTER_ATTRIBUTE);
                         resolve(randomizeArr(chosenQuestions));
                     }
@@ -879,6 +897,7 @@ export default class Minigame {
             
             buttonStartEle.setAttribute(ENTER_ATTRIBUTE, '');
             buttonStartEle.addEventListener('click', async () => {
+                await playSound('buttonClick');
                 buttonStartEle.removeAttribute(ENTER_ATTRIBUTE);
                 // --- Start - Run Minigame, Get and Rank Results ---
                 this.uiEngine.dialogAPI.hide('hide-manual');
@@ -1239,7 +1258,7 @@ export default class Minigame {
 
         const minigameContentContainerEle = uiEngine.dialogSlotEle.querySelector('.js-modal__content-wrapper');
         const rollOptions = Array.from(uiEngine.dialogSlotEle.querySelectorAll('.js-minigame__roll-option'));
-        const rollResult = 1//getRandomNumber(0, rollOptions.length);
+        const rollResult = getRandomNumber(0, rollOptions.length);
 
         await UIEngine.spin({
             values: rollOptions,

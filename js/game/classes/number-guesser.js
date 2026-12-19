@@ -1,6 +1,7 @@
 import { htmlMinigameResultContent, htmlModal, htmlModalContent, htmlNumberGuesser, htmlNumberGuesserCorrect, htmlNumberGuesserHigher, htmlNumberGuesserLower } from "../html-blocks.js";
 import { getRandomArrValues, waitForDOMUpdate, sleep, getRandomNumber, ENTER_ATTRIBUTE } from "../util.js";
 import Stopwatch from "./stopwatch.js";
+import { playSound, sounds } from "../audio.js";
 
 export default class NumberGuesser {
     constructor({
@@ -129,6 +130,7 @@ export default class NumberGuesser {
 
             continueBtnEle.setAttribute(ENTER_ATTRIBUTE, '');
             continueBtnEle.addEventListener('click', async () => {
+                await playSound('buttonClick');
                 // End game, apply effects.
                 continueBtnEle.removeAttribute(ENTER_ATTRIBUTE);
                 this.uiEngine.dialogAPI.hide('hide-manual');
@@ -298,6 +300,8 @@ export default class NumberGuesser {
 
             this.uiEngine.dialogSlotEle.querySelectorAll('.js-number-guesser__keyboard-number').forEach((ele) => {
                 ele.addEventListener('click', async () => {
+                    await playSound('buttonClick');
+
                     this.handleKeypress(ele.getAttribute('data-number'));
                 })
             })
@@ -307,10 +311,14 @@ export default class NumberGuesser {
             const forfeitBtn = this.uiEngine.dialogSlotEle.querySelector('.js-number-guesser__end-early');
 
             backBtn.addEventListener('click', async () => {
+                await playSound('buttonClick');
+
                 this.handleKeypress('Backspace');
             })
 
             enterBtn.addEventListener('click', async () => {
+                await playSound('buttonClick');
+
                 const gameResults = await this.handleEnter();
 
                 if (gameResults) {
@@ -320,6 +328,8 @@ export default class NumberGuesser {
 
             forfeitBtn?.addEventListener('click', async () => {
                 if (this.checkedNumberStrs.length > 0 && !this.gameEnded) {
+                    await playSound('buttonClick');
+
                     resolve(await this.endGame(false, true));
                 }
             })
@@ -327,6 +337,7 @@ export default class NumberGuesser {
             // --- Start - Setup keydown handlers ---
             document.addEventListener('keydown', async (e) => {
                 if (e.repeat) return;
+                sounds.keypress.volume(0.8).play();
 
                 const { key } = e;
 

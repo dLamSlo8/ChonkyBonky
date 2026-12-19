@@ -1,3 +1,4 @@
+import { playSound } from '../audio.js';
 import { htmlMinigameResultContent, htmlModalQuiz, htmlModalQuizBaseContent, htmlModalQuizBaseHeader, htmlModalQuizQuestion } from '../html-blocks.js';
 import allQuizData from '../quiz-data/index.js';
 import { waitForDOMUpdate, sleep, getRandomNumber, ENTER_ATTRIBUTE } from '../util.js';
@@ -103,6 +104,7 @@ export default class Quiz {
 
             quizResultContinueEle.setAttribute(ENTER_ATTRIBUTE, '');
             quizResultContinueEle.addEventListener('click', async (e) => {
+                await playSound('buttonClick');
                 quizResultContinueEle.removeAttribute(ENTER_ATTRIBUTE);
                 thisQuiz.uiEngine.dialogAPI.hide('hide-manual');
                 quizContentContainerEle.classList.add('select-none');
@@ -150,7 +152,7 @@ export default class Quiz {
                     }),
                     countdownSongs: [
                         {
-                            sound: this.bgSong.sound.volume(this.bgSong.volume)
+                            sound: this.bgSong.sound
                         },
                     ]
                 });
@@ -185,6 +187,8 @@ export default class Quiz {
 
                         choiceBtns.forEach((ele) => {
                             ele.addEventListener('click', async (e) => {
+                                await playSound('buttonClick');
+                                
                                 if (isResolving || this.gameEnded) {
                                     return ;
                                 }
@@ -280,9 +284,9 @@ export default class Quiz {
             spoilMoney,
             bgSong: {
                 sound: new Howl({
-                    src: [`SFX/trivia_bg/${slug}-trivia-bg.mp3`]
+                    src: [`SFX/trivia_bg/${slug}-trivia-bg.mp3`],
+                    volume: quizData.songVolume ?? 1
                 }),
-                volume: quizData.songVolume ?? 1
             }
         });
     }

@@ -23,7 +23,7 @@ export default {
             ]
         },
         questions: breakingBadQuizQuestions,
-        songVolume: 0.22
+        songVolume: 0.1
     },
     invincible: {
         resultText: {
@@ -75,6 +75,6 @@ export default {
             ]
         },
         questions: umamusumeQuizQuestions,
-        songVolume: 0.24
+        songVolume: 0.1
     }
 }

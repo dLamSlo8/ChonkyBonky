@@ -155,6 +155,7 @@
 
     @media (orientation: landscape) and (height < 450px) {
         padding: 1rem 1.5rem;
+        font-size: 1.25rem;
     }
 }
 

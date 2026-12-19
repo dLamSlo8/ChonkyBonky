@@ -3,7 +3,7 @@ import { DEFAULT_CARD_ALREADY_DISCOVERED_DISAPPEAR_MS, DEFAULT_CARD_ALREADY_DISC
 import Game from './game.js';
 import { PLAYER_NAMES } from '../util.js';
 import Minigame from './minigame.js';
-import { sounds } from '../audio.js';
+import { playSound, sounds } from '../audio.js';
 
 /**
  * UIEngine handles all the DOM manipulation required for the game.
@@ -96,6 +96,7 @@ export default class UIEngine {
                 });
 
                 rollButtonEle.addEventListener('click', async () => {
+                    await playSound('buttonClick');
                     await thisUIEngine.renderRollDie(rollButtonEle, rollResult);
                     await sleep(1000);
                     // update player order, replace number animator with roll button again, show new player (by recursively calling the function)
@@ -449,13 +450,14 @@ export default class UIEngine {
             const closeButton = this.dialogSlotEle.querySelector('.js-card-discovered__close');
 
             closeButton.addEventListener('click', async () => {
+                await playSound('buttonClick');
                 closeButton.removeAttribute('data-enter-target');
                 this.dialogAPI.hide('hide-manual');
                 tile.triggerSound?.once('fade', function() {
                     tile.triggerSound?.stop();
-                    tile.triggerSound?.volume(1);
+                    tile.triggerSound?.volume(tile.triggerVolume);
                 });
-                tile.triggerSound?.fade(1, 0, 300);
+                tile.triggerSound?.fade(tile.triggerSound?.volume(), 0, 300);
                 
                 await sleep(300);
                 resolve();
@@ -664,9 +666,9 @@ export default class UIEngine {
                 cardDisplayEle.setAttribute('data-invisible', '');
                 tile.triggerSound?.once('fade', function() {
                     tile.triggerSound?.stop();
-                    tile.triggerSound?.volume(1);
+                    tile.triggerSound?.volume(tile.triggerVolume);
                 });
-                tile.triggerSound?.fade(1, 0, 300);
+                tile.triggerSound?.fade(tile.triggerSound?.volume(), 0, 300);
 
                 setTimeout(() => {
                     cardDisplayEle.querySelector('.js-card')?.remove();
@@ -714,7 +716,7 @@ export default class UIEngine {
             const rollButtonEle = playerRollEle.querySelector('.js-roll-button');
 
             // TEST - remove
-            const rollTestWrapperEle = this.gameRootEle.querySelector('.js-roll-TEST-wrapper');
+            // const rollTestWrapperEle = this.gameRootEle.querySelector('.js-roll-TEST-wrapper');
         
             playerNameEle.textContent = title;
             triggerHeaderEle.textContent = subtitle ?? '';
@@ -726,7 +728,7 @@ export default class UIEngine {
             rollButtonEle.setAttribute('data-hidden', '');
 
             // TEST - remove
-            rollTestWrapperEle.setAttribute('data-hidden', '');
+            // rollTestWrapperEle.setAttribute('data-hidden', '');
 
             const cardTimerProgressWrapperEle = this.gameRootEle.querySelector('.js-card-timer-progress');
             const cardTimerProgressEle = this.gameRootEle.querySelector('.js-player-roll-timer-progress-inner');
@@ -774,7 +776,7 @@ export default class UIEngine {
             const rollEffectTextEle = this.gameRootEle.querySelector('.js-player-roll__trigger-effect');
 
             // TEST - remove
-            const rollTestButtonEle = this.gameRootEle.querySelector('.js-roll-btn-TEST');
+            // const rollTestButtonEle = this.gameRootEle.querySelector('.js-roll-btn-TEST');
 
             playerNameEle.textContent = title;
             triggerHeaderEle.textContent = subtitle ?? '';
@@ -789,7 +791,7 @@ export default class UIEngine {
             const numberAnimatorEle = Array.from(rollButtonEle.parentNode.children).find((sibling) => sibling !== rollButtonEle && sibling.classList.contains('js-number-animator'));
 
             // TEST - remove
-            rollTestButtonEle.removeAttribute('data-hidden');
+            // rollTestButtonEle.removeAttribute('data-hidden');
             
             rollButtonEle.removeAttribute('data-hidden');
             rollButtonEle.setAttribute('data-enter-target', '');
@@ -840,20 +842,21 @@ export default class UIEngine {
             finalRollResult += (rollResultModifiers?.add ?? 0);
 
             rollButtonEle.addEventListener('click', async () => {
+                await playSound('buttonClick');
                 hideButtonEle.setAttribute('data-hidden', '');
                 rollButtonEle.removeAttribute('data-enter-target');
-                document.querySelector('.js-roll-TEST-wrapper').setAttribute('data-hidden', '');
+                // document.querySelector('.js-roll-TEST-wrapper').setAttribute('data-hidden', '');
                 await this.renderRollDie(rollButtonEle, rollResult, rollValues, rollResultModifiers);
                 await sleep(1000);
                 resolve(finalRollResult);
             }, { once: true });
 
             // TEST - remove
-            rollTestButtonEle.addEventListener('click', async () => {
-                const rollResult = parseInt(document.querySelector('.js-roll-TEST').value);
+            // rollTestButtonEle.addEventListener('click', async () => {
+            //     const rollResult = parseInt(document.querySelector('.js-roll-TEST').value);
 
-                resolve(rollResult);
-            }, { once: true });
+            //     resolve(rollResult);
+            // }, { once: true });
         })
     }
 
@@ -877,7 +880,7 @@ export default class UIEngine {
             const rollButtonEle = this.gameRootEle.querySelector('.js-roll-button');
 
             // TEST - remove
-            const rollTestWrapperEle = this.gameRootEle.querySelector('.js-roll-TEST-wrapper');
+            // const rollTestWrapperEle = this.gameRootEle.querySelector('.js-roll-TEST-wrapper');
 
             playerNameEle.textContent = title;
             triggerHeaderEle.textContent = subtitle ?? '';
@@ -887,7 +890,7 @@ export default class UIEngine {
             rollEffectTextEle.style.setProperty('text-align', 'center');
             
             // TEST - remove
-            rollTestWrapperEle.setAttribute('data-hidden', '');
+            // rollTestWrapperEle.setAttribute('data-hidden', '');
 
             // Insert player selectors.
             const playerSelectorEle = this.gameRootEle.querySelector('.js-player-selector-slot');
@@ -905,7 +908,9 @@ export default class UIEngine {
 
             hideButtonEle.removeAttribute('data-hidden');
 
-            hideButtonEle.addEventListener('click', () => {
+            hideButtonEle.addEventListener('click', async () => {
+                await playSound('buttonClick');
+
                 headerEle.setAttribute('data-minimized', '');
                 contentEle.setAttribute('data-hidden', '');
                 showButtonEle.removeAttribute('data-hidden');
@@ -913,7 +918,9 @@ export default class UIEngine {
                 playerRollEle.setAttribute('data-minimized', '');
             });
 
-            showButtonEle.addEventListener('click', () => {
+            showButtonEle.addEventListener('click', async () => {
+                await playSound('buttonClick');
+
                 headerEle.removeAttribute('data-minimized');
                 contentEle.removeAttribute('data-hidden');
                 showButtonEle.setAttribute('data-hidden', '');
@@ -937,6 +944,7 @@ export default class UIEngine {
             const thisUIEngine = this;
 
             playerEles.forEach((ele) => ele.addEventListener('click', async function() {
+                await playSound('buttonClick');
                 await thisUIEngine.hidePlayerRoll();
                 resolve(thisUIEngine.game.players[ele.getAttribute('data-name')]);
             }, { once: true }));
@@ -958,7 +966,7 @@ export default class UIEngine {
             const rollButtonEle = this.gameRootEle.querySelector('.js-roll-button');
 
             // TEST - remove
-            const rollTestWrapperEle = this.gameRootEle.querySelector('.js-roll-TEST-wrapper');
+            // const rollTestWrapperEle = this.gameRootEle.querySelector('.js-roll-TEST-wrapper');
 
             playerNameEle.textContent = title;
             triggerHeaderEle.textContent = subtitle ?? '';
@@ -968,7 +976,7 @@ export default class UIEngine {
             rollEffectTextEle.style.setProperty('text-align', 'center');
             
             // TEST - remove
-            rollTestWrapperEle.setAttribute('data-hidden', '');
+            // rollTestWrapperEle.setAttribute('data-hidden', '');
 
             // Insert player selectors.
             const numberSelectorEle = this.gameRootEle.querySelector('.js-number-selector-slot');
@@ -988,7 +996,8 @@ export default class UIEngine {
 
             hideButtonEle.removeAttribute('data-hidden');
 
-            hideButtonEle.addEventListener('click', () => {
+            hideButtonEle.addEventListener('click', async () => {
+                await playSound('buttonClick');
                 headerEle.setAttribute('data-minimized', '');
                 contentEle.setAttribute('data-hidden', '');
                 showButtonEle.removeAttribute('data-hidden');
@@ -996,7 +1005,8 @@ export default class UIEngine {
                 playerRollEle.setAttribute('data-minimized', '');
             });
 
-            showButtonEle.addEventListener('click', () => {
+            showButtonEle.addEventListener('click', async () => {
+                await playSound('buttonClick');
                 headerEle.removeAttribute('data-minimized');
                 contentEle.removeAttribute('data-hidden');
                 showButtonEle.setAttribute('data-hidden', '');
@@ -1011,7 +1021,7 @@ export default class UIEngine {
             const cardEle = this.gameRootEle.querySelector('[data-section="card-display"] > .js-card');
 
             if (cardEle) {
-                cardEle.parentNode.style.setProperty('--translate-up', `-${playerRollHeight + 20}px`);
+                // cardEle.parentNode.style.setProperty('--translate-up', `-${playerRollHeight + 20}px`);
                 cardEle.parentNode.setAttribute('data-push', '');
             }
 
@@ -1024,16 +1034,20 @@ export default class UIEngine {
             numberEles.forEach((ele) => ele.addEventListener('click', pressNumberHandler));
 
             numberSubmitEle.addEventListener('click', async () => {
+                await playSound('buttonClick');
                 if (selectedNumber !== null) {
                     numberSubmitEle.removeAttribute('data-enter-target');
                     submitAbortController.abort();
                     numberEles.forEach((ele) => ele.removeEventListener('click', pressNumberHandler));
+                    await thisUIEngine.hidePlayerRoll(); 
+
                     resolve(parseInt(selectedNumber));
-                    await thisUIEngine.hidePlayerRoll();
                 }
             }, { signal: submitAbortController.signal });
 
-            function pressNumberHandler(e) {
+            async function pressNumberHandler(e) {
+                await playSound('buttonClick');
+
                 if (e.target.dataset.number === selectedNumber) {
                     return ;
                 }

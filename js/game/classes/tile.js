@@ -35,6 +35,7 @@ export default class Tile {
         _playersOccupied,
         _status,
         triggerSound,
+        triggerVolume,
         isRendered
     }) {
         this.name = name;
@@ -55,13 +56,15 @@ export default class Tile {
         this._playersOccupied = _playersOccupied ?? [];
         this.fullImageData = fullImageData;
         this.triggerSound = triggerSound;
+        this.triggerVolume = triggerVolume;
         this.isRendered = isRendered ?? false;
     }
 
     static #STATUS_IMG_MAP = {
         vomit: '/img/game/status-effects/Vomit.png',
         money: '/img/game/status-effects/Dollars.png',
-        bomb: '/img/game/status-effects/Bomb.png'
+        bomb: '/img/game/status-effects/Bomb.png',
+        tears: '/img/game/status-effects/tears.png'
     };
 
     async trigger(playerName, uiEngine, game) {
@@ -158,6 +161,24 @@ export default class Tile {
                 block: false,
                 updatedPlayerState: false
             }
-        }
+        },
+        tears: async function(playerArr, uiEngine, game, isFromPlayerRoll) {
+            if (isFromPlayerRoll && playerArr.length === 1) { // splice playerstate
+                playerArr[0].playerState = playerArr[0].playerState.slice(1);
+            }
+            
+            await playerArr[0].addPlayerState([
+                {
+                    isSkip: true
+                }
+            ]);
+            await game.movePlayerNumTiles(playerArr[0].name, -1);
+
+
+            return {
+                block: true,
+                updatedPlayerState: true
+            }
+        },
     }
 }

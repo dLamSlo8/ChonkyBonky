@@ -26,8 +26,11 @@
     <section class="c-container flex justify-center mt-3" data-section="header">
         <!-- Game header section - Some copy, total $, start game button -->
         <div class="flex flex-col items-center space-y-2">
-            <button class="c-btn js-start-game mt-3">Start Game</button>
-            <button class="c-btn js-reveal-tiles mt-3">Test - Reveal All Tiles</button>
+            <div class="flex items-center gap-3">
+                <button class="c-btn js-start-game mt-3">Start Game</button>
+                <button class="c-btn js-rules mt-3">Rules</button>
+                <button class="c-btn js-reveal-tiles mt-3">Rules</button>
+            </div>
             <div class="p-4 js-header-player-order" data-hidden>
                 <h3 class="text-black">Player Order</h3>
                 <ul class="c-player-order-list js-player-order-list">
@@ -195,10 +198,10 @@
                 <!-- <ul class="text-black mb-3 js-player-roll__status-wrapper">
                 </ul> -->
                 <button class="c-btn c-roll-button js-roll-button" data-variant="active">Roll</button>
-                <div class="js-roll-TEST-wrapper flex items-center space-x-3 p-3">
+                <!-- <div class="js-roll-TEST-wrapper flex items-center space-x-3 p-3">
                     <input class="js-roll-TEST" type="number" placeholder="Enter roll" style="width: 100px;">
                     <button class="c-btn js-roll-btn-TEST" data-variant="active">Roll TEST</button>
-                </div>
+                </div> -->
                 <div class="c-number-animator js-number-animator" data-hidden><span class="c-number-animator__number js-number-animator__number"></span></div>
                 <div class="c-player-selector js-player-selector-slot" data-hidden>
                     <!-- Insert players here -->

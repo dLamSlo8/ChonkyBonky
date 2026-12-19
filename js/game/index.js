@@ -1,7 +1,8 @@
+import { playSound, sounds } from './audio.js';
 import Game from './classes/game.js';
 import Minigame from './classes/minigame.js';
 import UIEngine from './classes/ui-engine.js';
-import { htmlErrorWithHeader } from './html-blocks.js';
+import { htmlErrorWithHeader, htmlModal, htmlModalContent, htmlRules } from './html-blocks.js';
 import { waitForDOMUpdate } from './util.js';
 
 window.addEventListener('error', async (e) => {
@@ -54,6 +55,7 @@ window.addEventListener('unhandledrejection', async (e) => {
 
                 startGameButton.addEventListener('click', async () => {
                     try {
+                        await playSound('buttonClick');
                         startGameButton.setAttribute('data-hidden', '');
                         const gameDetailsEle = document.querySelector('.js-game-details-container');
                         const roundsUntilMinigameEle = document.querySelector('.js-rounds-until-minigame');
@@ -61,7 +63,7 @@ window.addEventListener('unhandledrejection', async (e) => {
                         roundsUntilMinigameEle.textContent = Minigame.ROUND_NUM_PARAMS.start - 1;
 
                         gameDetailsEle.removeAttribute('data-invisible');
-                        await uiEngine.renderInitialRoll();
+                        // await uiEngine.renderInitialRoll();
                         for (const playerName of game.playerOrder) {
                             await game.movePlayerToTile(playerName, 1);
                         }
@@ -85,6 +87,29 @@ window.addEventListener('unhandledrejection', async (e) => {
                 document.querySelector('.js-reveal-tiles').addEventListener('click', async () => {
                     await Promise.all(game.tiles.map((tile) => uiEngine.renderTileOnBoard(tile)));
                 }, { once: true });
+
+                document.querySelector('.js-rules').addEventListener('click', async () => {
+                    uiEngine.dialogSlotEle.innerHTML = htmlModal({
+                        title: 'Andyland Rules',
+                        htmlContent: htmlModalContent(htmlRules())
+                    });
+
+                    await waitForDOMUpdate();
+                    await playSound('buttonClick');
+
+                    uiEngine.dialogAPI.show();
+
+                    const closeBtnEle = uiEngine.dialogSlotEle.querySelector('.js-rules-close');
+                    const contentWrapperEle = uiEngine.dialogSlotEle.querySelector('.js-modal__content-wrapper');
+
+                    closeBtnEle.addEventListener('click', async () => {
+                        await playSound('buttonClick');
+                        closeBtnEle.removeAttribute('data-enter-target');
+
+                        contentWrapperEle.classList.add('select-none');
+                        uiEngine.dialogAPI.hide('hide-manual');
+                    }, { once: true });
+                });
 
                 // document.querySelector('.js-length-test').addEventListener('change', (e) => {
                 //     game.testMovePlayerToPathLength(parseInt(e.target.value));

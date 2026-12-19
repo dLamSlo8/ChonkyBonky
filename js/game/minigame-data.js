@@ -157,7 +157,7 @@ export default [
 
             for (const wordle of playerWordles) {
                 const result = await wordle.run(true, true, {
-                    durationMS: 1000000,
+                    durationMS: 90000,
                     onComplete: async (resolve) => {
                         if (!wordle.gameEnded) {
                             resolve(await wordle.endGame(false, false, true));
@@ -326,8 +326,6 @@ export default [
             return minigameResults;
         },
         sortFn(result1, result2) {
-            return result1.score - result2.score;
-
             if (result1.score !== result2.score) {
                 return result1.score - result2.score;
             }
@@ -339,7 +337,6 @@ export default [
             }
         },
         checkResultsEqual(result1, result2) {
-            return result1.score === result2.score;
             return result1.score === result2.score && result1.turns === result2.turns && result1.timeMS === result2.timeMS;
         },
     },
