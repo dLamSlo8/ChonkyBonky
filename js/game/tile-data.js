@@ -1665,6 +1665,10 @@ export const tileEffectMap = {
             description: "Bear did nothing wrong. He was the victim!!!",
             effectText: "Choose a player. The player is now obsessed with you. They move to you (even if they're in jail or have protection), and gives up their autonomy for 2 turns (they skip their own turns, and follow you instead.) This ends if the player goes to jail (obsessed player goes with.)",
             trigger: async function(player, uiEngine, game) {
+                if (player.specialTileEffects.obsessed || player.specialTileEffects.obsessedWith) {
+                    return ;
+                }
+                
                 const playerSelect = await uiEngine.renderPlayerSelect({
                     playerName: player.name,
                     title: textPlayerRollHeader(player.name),

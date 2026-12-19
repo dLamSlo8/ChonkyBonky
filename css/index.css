@@ -693,6 +693,7 @@ input {
     border: none;
     padding: 0.5rem 0.75rem;
     color: var(--black);
+    font-size: 16px; /* So mobile doesn't zoom on focus */
 }
 
 .c-input-error {
@@ -928,6 +929,10 @@ input {
 
 .text-4xl {
     font-size: 4rem;
+    
+    @media (width < 768px) {
+        font-size: 3rem;
+    }
 }
 
 .ml-auto {
@@ -1808,4 +1813,29 @@ input {
     min-width: var(--size, 50px);
     height: var(--size, 50px);
     object-fit: contain;
+}
+
+[data-page="andyland"] {
+    .c-header {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+
+        @media (width < 768px) {
+            flex-direction: column;
+        }
+    }
+}
+
+
+.c-header-wrapper,
+[data-section="header"] {
+    @media (orientation: landscape) and (height < 450px) {
+        max-width: 1300px;
+        width: 1300px;
+    }
+
+    @media (width < 768px) {
+        width: 100%;
+    }
 }

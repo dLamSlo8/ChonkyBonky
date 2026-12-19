@@ -442,19 +442,6 @@ export default class UIEngine {
             await waitForDOMUpdate();
 
             const closeButton = this.dialogSlotEle.querySelector('.js-card-discovered__close');
-            const testButton = this.dialogSlotEle.querySelector('.js-card-discovered__show-small');
-            const testButton2 = this.dialogSlotEle.querySelector('.js-card-discovered__show-smaller');
-
-
-            testButton.addEventListener('click', () => {
-                document.querySelector('.js-card').setAttribute('data-test-small', '');
-                document.querySelector('.js-card').removeAttribute('data-test-smaller');
-            }, { once: true });
-
-            testButton2.addEventListener('click', () => {
-                document.querySelector('.js-card').removeAttribute('data-test-small');
-                document.querySelector('.js-card').setAttribute('data-test-smaller', '');
-            }, { once: true });
 
             closeButton.addEventListener('click', async () => {
                 closeButton.removeAttribute('data-enter-target');

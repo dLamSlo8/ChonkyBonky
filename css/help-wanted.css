@@ -24,6 +24,22 @@
     font-size: 2.5rem;
 }
 
+.c-help-wanted-goals-next-goal__header {
+    margin-top: 2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    & > span:nth-child(1) {
+        font-size: 2rem;
+    }
+
+    & > span:nth-child(2) {
+        margin-top: 1.5rem;
+        font-size: 2.5rem;
+    }
+}
+
 [data-section="crowdfunding"] {
     & .c-title {
         font-size: 3rem;
@@ -66,19 +82,19 @@
 .c-goal {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 1rem;
 
-    & > span {
-        text-align: center;
-    }
 
     & span:nth-child(1) {
-        font-size: 2rem;
+        font-size: 4rem;
     }
 
     & span:nth-child(2) {
         font-size: 1.5rem;
+        margin-top: 1.5rem;
+    }
+
+    & span:nth-child(3) {
+        margin-top: 2rem;
     }
 }
 

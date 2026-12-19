@@ -13,20 +13,8 @@
     padding: var(--padding, 2rem 2rem 3rem 2rem);
     box-shadow: var(--shadow-elevation-medium);
 
-    &[data-test-small] {
-        width: 350px;
-
-        & .c-card__text {
-            font-size: var(--font-size, 0.85rem);
-        }
-    }
-
-    &[data-test-smaller] {
-        width: 300px;
-
-        & .c-card__text {
-            font-size: var(--font-size, 0.75rem);
-        }
+    @media (orientation: landscape) and (height < 450px) {
+        width: 185px;
     }
 }
 

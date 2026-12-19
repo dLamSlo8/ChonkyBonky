@@ -97,13 +97,8 @@ export const htmlCustomPlayerRollHeader = (playerName, tile) => `
 
 export const htmlModalCardDiscovered = (tile) => `
     <div class="c-card-discovered">
-        
         ${htmlCard(tile)}
-        <div class="flex items-center gap-3">
-            <button class="c-btn js-card-discovered__close" data-variant="active" data-enter-target>Continue</button>
-            <button class="c-btn js-card-discovered__show-small" data-variant="active">Show Small</button>
-            <button class="c-btn js-card-discovered__show-smaller" data-variant="active">Show Smaller</button>
-        </div>
+        <button class="c-btn js-card-discovered__close" data-variant="active" data-enter-target>Continue</button>
     </div>
 `;
 
