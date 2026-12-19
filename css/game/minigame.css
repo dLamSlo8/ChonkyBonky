@@ -38,6 +38,7 @@
     display: grid;
     grid-template-rows: repeat(6, auto);
     grid-auto-flow: column;
+    align-items: center;
     gap: 1.5rem;
 
     @media (orientation: landscape) and (height < 450px) {
@@ -58,6 +59,13 @@
     list-style-type: disc;
     padding-left: 1rem;
     line-height: 1.25em;
+    max-height: 300px;
+    overflow: auto;
+
+    @media (orientation: landscape) and (height < 450px) {
+        max-height: 200px;
+        overflow: auto;
+    }
 
     & li,
     & span {
